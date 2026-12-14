@@ -64,6 +64,9 @@ test('las jerarquías propuestas corresponden a las medidas de las 44 filas', ()
       epp: /\bEPP:/.test(measure),
     }, id);
     assert.doesNotMatch(measure, /No afirmar|No inventar|No dar por hecho|se evalúa aparte|evaluar aparte|S=3/, id);
+    for (const field of ['peligro', 'riesgo', 'consecuencia', 'medidaControlPropuesta']) {
+      assert.doesNotMatch(row[field], /Sin atropellos|evaluar aparte|a comprobar|a verificar|condición a verificar|\(hipótesis\)|supuesto a verificar|precisar tras inspección|No afirmar|No inventar|S=3/i, `${id}.${field}`);
+    }
   }
   for (const id of ['q-07', 'q-09', 'q-10', 'q-12', 'com-11', 'gym-05']) {
     assert.equal(FINAL_ROW_CORRECTIONS[id].controles.epp, true, id);
@@ -77,6 +80,9 @@ test('las jerarquías propuestas corresponden a las medidas de las 44 filas', ()
       administrativos: /\bADM:/.test(measure),
       epp: /\bEPP:/.test(measure),
     }, item.id);
+    for (const field of ['peligro', 'riesgo', 'consecuencia', 'medidaSugerida']) {
+      assert.doesNotMatch(item[field], /Sin atropellos|evaluar aparte|a comprobar|a verificar|condición a verificar|\(hipótesis\)|No afirmar|No inventar|S=3/i, `${item.id}.${field}`);
+    }
   }
 });
 
@@ -100,6 +106,17 @@ test('migración respeta ediciones y no restaura ejemplos eliminados', () => {
   assert.equal(refreshed.rows[0].peligro, SEED_MATRICES[0].rows[0].peligro);
   assert.equal(refreshed.rows[0].evaluacionActual.severidad, SEED_MATRICES[0].rows[0].evaluacionActual.severidad);
   assert.equal(refreshed.rows[0].residualEvaluado, false);
+  const priorFinal = structuredClone(SEED_MATRICES[1]);
+  priorFinal.rows[0].medidaControlPropuesta = 'ING: redistribuir mobiliario; E: retirar objetos que obstaculizan circulación; ADM: verificar rutas libres y aforo. Sin atropellos si no hay vehículos; evaluar aparte evacuación o caídas con daño mayor.';
+  assert.equal(migrateStoredMatrix(priorFinal).rows[0].medidaControlPropuesta, SEED_MATRICES[1].rows[0].medidaControlPropuesta);
+  priorFinal.rows[0].justificacionActual = 'Evaluación documentada por el usuario';
+  priorFinal.rows[0].evaluacionActual = { ...priorFinal.rows[0].evaluacionActual, exposicion: 2 };
+  const withUserScore = migrateStoredMatrix(priorFinal).rows[0];
+  assert.equal(withUserScore.medidaControlPropuesta, SEED_MATRICES[1].rows[0].medidaControlPropuesta);
+  assert.equal(withUserScore.justificacionActual, 'Evaluación documentada por el usuario');
+  assert.equal(withUserScore.evaluacionActual.exposicion, 2);
+  priorFinal.rows[0].medidaControlPropuesta = 'Medida personalizada por el evaluador';
+  assert.equal(migrateStoredMatrix(priorFinal).rows[0].medidaControlPropuesta, 'Medida personalizada por el evaluador');
 });
 
 test('Excel exporta las cuatro matrices con 28 columnas y residual pendiente', async () => {

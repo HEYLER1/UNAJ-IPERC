@@ -123,6 +123,34 @@ async function main() {
       assert.doesNotMatch(evaluation, /Trivial/);
       console.log(`${width}x${height}: nueva evaluación sin puntajes predeterminados visibles`);
 
+      if (width === 390) {
+        const seeded = await evaluate(`(() => {
+          const key = '@unaj_iperc_matrices_v1';
+          const matrices = JSON.parse(localStorage.getItem(key) || '[]');
+          const rows = matrices.find((item) => item.id === 'mat-computo-sl01la03')?.rows;
+          if (!rows) return false;
+          rows.find((row) => row.id === 'c-01').medidaControlPropuesta = 'ING: redistribuir mobiliario; E: retirar objetos que obstaculizan circulación; ADM: verificar rutas libres y aforo. Sin atropellos si no hay vehículos; evaluar aparte evacuación o caídas con daño mayor.';
+          rows.find((row) => row.id === 'c-02').medidaControlPropuesta = 'Control personalizado de prueba';
+          localStorage.setItem(key, JSON.stringify(matrices));
+          return true;
+        })()`);
+        assert.ok(seeded, 'No se pudo preparar el almacenamiento de prueba');
+        await send('Page.reload', { ignoreCache: true });
+        let persisted;
+        for (let attempt = 0; attempt < 40; attempt++) {
+          await pause(250);
+          persisted = await evaluate(`(() => {
+            const matrices = JSON.parse(localStorage.getItem('@unaj_iperc_matrices_v1') || '[]');
+            const rows = matrices.find((item) => item.id === 'mat-computo-sl01la03')?.rows;
+            return rows && { corrected: rows.find((row) => row.id === 'c-01').medidaControlPropuesta, custom: rows.find((row) => row.id === 'c-02').medidaControlPropuesta };
+          })()`);
+          if (persisted?.corrected && !persisted.corrected.includes('Sin atropellos')) break;
+        }
+        assert.ok(persisted?.corrected && !persisted.corrected.includes('Sin atropellos'));
+        assert.equal(persisted.custom, 'Control personalizado de prueba');
+        console.log('390x844: almacenamiento antiguo actualizado; edición del usuario conservada');
+      }
+
       await send('Page.navigate', { url: 'http://localhost:8081/matrix/mat-computo-sl01la03' });
       let matrixText = '';
       for (let attempt = 0; attempt < 40; attempt++) {

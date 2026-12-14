@@ -1,8 +1,17 @@
 import { BASE_SEED_MATRICES, SEED_MATRICES } from '../data/seedMatrices';
 import { ROW_REVIEWS } from '../data/reviewedRows';
+import { LEGACY_SEED_TEXT_FINGERPRINTS } from '../data/legacySeedTextFingerprints';
 import { IpercMatrix } from '../types/iperc';
 
 const EMPTY_CONTROLS = { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: false, epp: false };
+
+function textFingerprint(value: string): string {
+  let hash = 5381;
+  for (let index = 0; index < value.length; index++) {
+    hash = (Math.imul(hash, 33) ^ value.charCodeAt(index)) >>> 0;
+  }
+  return `${value.length}:${hash}`;
+}
 
 export function migrateStoredMatrix(matrix: IpercMatrix): IpercMatrix {
   const baseline = BASE_SEED_MATRICES.find((m) => m.id === matrix.id);
@@ -13,20 +22,24 @@ export function migrateStoredMatrix(matrix: IpercMatrix): IpercMatrix {
     const corrected = { ...row };
     const legacy = old && ROW_REVIEWS[row.id] ? { ...old, ...ROW_REVIEWS[row.id] } : undefined;
     const isUnvalidatedExample = !row.justificacionActual || row.justificacionActual.startsWith('Puntaje precargado') || row.justificacionActual.startsWith('A–D ilustrativos');
-    if (old && next && legacy && isUnvalidatedExample) {
+    if (old && next && legacy) {
       const fields = ['proceso', 'actividad', 'peligro', 'tipoPeligro', 'riesgo', 'consecuencia', 'medidaControlPropuesta', 'controles', 'responsable'] as const;
       for (const field of fields) {
-        if (JSON.stringify(row[field]) === JSON.stringify(old[field]) || JSON.stringify(row[field]) === JSON.stringify(legacy[field])) {
+        const historicalTexts = LEGACY_SEED_TEXT_FINGERPRINTS[row.id]?.[field as 'peligro' | 'riesgo' | 'consecuencia' | 'medidaControlPropuesta'];
+        const matchesHistoricalText = typeof row[field] === 'string' && historicalTexts?.includes(textFingerprint(row[field])) === true;
+        if (JSON.stringify(row[field]) === JSON.stringify(old[field]) || JSON.stringify(row[field]) === JSON.stringify(legacy[field]) || matchesHistoricalText) {
           (corrected as Record<string, unknown>)[field] = next[field];
         }
       }
-      if (JSON.stringify(row.evaluacionActual) === JSON.stringify(old.evaluacionActual)) {
-        corrected.evaluacionActual = next.evaluacionActual;
-      }
-      corrected.justificacionActual = next.justificacionActual;
-      if (!row.justificacionResidual?.trim() && !row.residualVerificado) {
-        corrected.evaluacionResidual = next.evaluacionResidual;
-        corrected.residualEvaluado = false;
+      if (isUnvalidatedExample) {
+        if (JSON.stringify(row.evaluacionActual) === JSON.stringify(old.evaluacionActual)) {
+          corrected.evaluacionActual = next.evaluacionActual;
+        }
+        corrected.justificacionActual = next.justificacionActual;
+        if (!row.justificacionResidual?.trim() && !row.residualVerificado) {
+          corrected.evaluacionResidual = next.evaluacionResidual;
+          corrected.residualEvaluado = false;
+        }
       }
     }
     return {
