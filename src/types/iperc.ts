@@ -18,12 +18,37 @@ export type RiskLevel =
 export type AreaCategory =
   | 'Laboratorio'
   | 'Cómputo'
+  | 'Comedor'
   | 'Taller'
   | 'Oficina'
   | 'Almacén'
   | 'Otro';
 
 export type MatrixStatus = 'Borrador' | 'En revisión' | 'Aprobada';
+
+export type UserRole = 'admin' | 'evaluador' | 'visor';
+
+export interface RolePermissions {
+  canCreateArea: boolean;
+  canDeleteArea: boolean;
+  canEditRows: boolean;
+  canApproveMatrix: boolean;
+  canSubmitReview: boolean;
+  canEditInstitution: boolean;
+  canExportExcel: boolean;
+}
+
+export interface AuthUser {
+  id: string;
+  nombre: string;
+  correo: string;
+  password: string;
+  role: UserRole;
+  roleLabel: string;
+  cargo: string;
+  dependencia: string;
+  assignedMatrixIds?: string[];
+}
 
 export type ScoreValue = 1 | 2 | 3;
 

@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HazardTypeChip, RiskBadge } from '../../components/RiskBadge';
 import { evaluateRisk } from '../../constants/rm050';
 import { COLORS, SHADOWS } from '../../constants/theme';
+import { useAuth } from '../../context/AuthContext';
 import { getMatrixRiskSummary, useIperc, useMatrix } from '../../context/IpercContext';
 import { RiskLevel } from '../../types/iperc';
 import { buildExcelFilename } from '../../utils/excelGenerator';
@@ -24,6 +25,7 @@ import { exportMatrixToExcel } from '../../utils/exportExcel';
 type DetailTab = 'matriz' | 'resumen' | 'excel';
 const FILTER_OPTIONS: ('Todos' | RiskLevel)[] = [
   'Todos',
+  'Intolerable',
   'Importante',
   'Moderado',
   'Tolerable',
@@ -35,6 +37,7 @@ export default function MatrixDetailScreen() {
   const insets = useSafeAreaInsets();
   const matrix = useMatrix(id);
   const { deleteRow, updateMatrix, deleteMatrix } = useIperc();
+  const { permissions } = useAuth();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('matriz');
   const [search, setSearch] = useState('');
@@ -102,14 +105,24 @@ export default function MatrixDetailScreen() {
     ]);
   };
 
-  const handleToggleStatus = () => {
-    const nextStatus =
-      matrix.estado === 'Borrador'
-        ? 'En revisión'
-        : matrix.estado === 'En revisión'
-        ? 'Aprobada'
-        : 'Borrador';
-    updateMatrix(matrix.id, { estado: nextStatus });
+  const handleStatusAction = () => {
+    if (permissions.canApproveMatrix) {
+      const nextStatus =
+        matrix.estado === 'Borrador'
+          ? 'En revisión'
+          : matrix.estado === 'En revisión'
+          ? 'Aprobada'
+          : 'Borrador';
+      updateMatrix(matrix.id, { estado: nextStatus });
+      return;
+    }
+    if (permissions.canSubmitReview && matrix.estado === 'Borrador') {
+      updateMatrix(matrix.id, { estado: 'En revisión' });
+      Alert.alert(
+        'Enviada a Revisión',
+        'La matriz fue enviada al Administrador SST para su aprobación.'
+      );
+    }
   };
 
   const handleDeleteMatrix = () => {
@@ -168,9 +181,9 @@ export default function MatrixDetailScreen() {
         <View style={styles.tabsRow}>
           {(
             [
-              { key: 'matriz', label: 'Matriz IPERC' },
-              { key: 'resumen', label: 'Datos del Área' },
-              { key: 'excel', label: 'Exportar Excel' },
+              { key: 'matriz', label: 'Peligros' },
+              { key: 'resumen', label: 'Datos' },
+              { key: 'excel', label: 'Excel' },
             ] as { key: DetailTab; label: string }[]
           ).map((t) => {
             const active = activeTab === t.key;
@@ -304,19 +317,13 @@ export default function MatrixDetailScreen() {
                     {/* Actual -> Residual Comparison */}
                     <View style={styles.riskCompare}>
                       <View style={styles.riskCol}>
-                        <Text style={styles.riskColTitle}>Riesgo Actual</Text>
+                        <Text style={styles.riskColTitle}>Actual</Text>
                         <RiskBadge level={actual.level} score={actual.ir} compact />
-                        <Text style={styles.formulaText}>
-                          IP:{actual.ip} × IS:{row.evaluacionActual.severidad}
-                        </Text>
                       </View>
                       <MaterialIcons name="arrow-forward" size={18} color={COLORS.textMuted} />
                       <View style={styles.riskCol}>
-                        <Text style={styles.riskColTitle}>Riesgo Residual</Text>
+                        <Text style={styles.riskColTitle}>Residual</Text>
                         <RiskBadge level={residual.level} score={residual.ir} compact />
-                        <Text style={styles.formulaText}>
-                          IP:{residual.ip} × IS:{row.evaluacionResidual.severidad}
-                        </Text>
                       </View>
                     </View>
 
@@ -334,30 +341,32 @@ export default function MatrixDetailScreen() {
                       </Text>
                     </View>
 
-                    {/* Row Actions */}
-                    <View style={styles.rowActions}>
-                      <TouchableOpacity
-                        style={styles.rowActionBtn}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/evaluate',
-                            params: { matrixId: matrix.id, rowId: row.id },
-                          })
-                        }
-                      >
-                        <MaterialIcons name="edit" size={16} color={COLORS.primary} />
-                        <Text style={styles.rowActionText}>Editar</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.rowActionBtn}
-                        onPress={() => handleDeleteRow(row.id, row.peligro)}
-                      >
-                        <MaterialIcons name="delete-outline" size={16} color={COLORS.danger} />
-                        <Text style={[styles.rowActionText, { color: COLORS.danger }]}>
-                          Eliminar
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
+                    {/* Row Actions (role-aware) */}
+                    {permissions.canEditRows && (
+                      <View style={styles.rowActions}>
+                        <TouchableOpacity
+                          style={styles.rowActionBtn}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/evaluate',
+                              params: { matrixId: matrix.id, rowId: row.id },
+                            })
+                          }
+                        >
+                          <MaterialIcons name="edit" size={16} color={COLORS.primary} />
+                          <Text style={styles.rowActionText}>Editar</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.rowActionBtn}
+                          onPress={() => handleDeleteRow(row.id, row.peligro)}
+                        >
+                          <MaterialIcons name="delete-outline" size={16} color={COLORS.danger} />
+                          <Text style={[styles.rowActionText, { color: COLORS.danger }]}>
+                            Eliminar
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
                   </View>
                 );
               })
@@ -380,18 +389,35 @@ export default function MatrixDetailScreen() {
             <InfoRow label="Domicilio" value={matrix.empleador.domicilio} />
             <InfoRow label="Actividad Económica" value={matrix.empleador.actividadEconomica} />
 
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-              <TouchableOpacity
-                style={[styles.primaryBtn, { flex: 1 }]}
-                onPress={handleToggleStatus}
-              >
-                <MaterialIcons name="sync" size={18} color={COLORS.white} />
-                <Text style={styles.primaryBtnText}>Estado: {matrix.estado}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.deleteMatrixBtn} onPress={handleDeleteMatrix}>
-                <MaterialIcons name="delete" size={20} color={COLORS.danger} />
-              </TouchableOpacity>
-            </View>
+            {(permissions.canApproveMatrix ||
+              (permissions.canSubmitReview && matrix.estado === 'Borrador') ||
+              permissions.canDeleteArea) && (
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
+                {(permissions.canApproveMatrix ||
+                  (permissions.canSubmitReview && matrix.estado === 'Borrador')) && (
+                  <TouchableOpacity
+                    style={[styles.primaryBtn, { flex: 1 }]}
+                    onPress={handleStatusAction}
+                  >
+                    <MaterialIcons
+                      name={permissions.canApproveMatrix ? 'verified' : 'send'}
+                      size={18}
+                      color={COLORS.white}
+                    />
+                    <Text style={styles.primaryBtnText}>
+                      {permissions.canApproveMatrix
+                        ? `Estado: ${matrix.estado} (Cambiar)`
+                        : 'Enviar a Revisión SST'}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+                {permissions.canDeleteArea && (
+                  <TouchableOpacity style={styles.deleteMatrixBtn} onPress={handleDeleteMatrix}>
+                    <MaterialIcons name="delete" size={20} color={COLORS.danger} />
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
           </View>
         )}
 
@@ -442,8 +468,8 @@ export default function MatrixDetailScreen() {
         )}
       </ScrollView>
 
-      {/* Floating Add Hazard Button */}
-      {activeTab === 'matriz' && (
+      {/* Floating Add Hazard Button (only for roles that can edit) */}
+      {activeTab === 'matriz' && permissions.canEditRows && (
         <TouchableOpacity
           style={[styles.fab, { bottom: Math.max(insets.bottom, 16) + 12 }]}
           activeOpacity={0.88}

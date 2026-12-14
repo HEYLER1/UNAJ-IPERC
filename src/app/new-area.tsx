@@ -15,12 +15,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
 import { AreaCategory } from '../types/iperc';
 
 const AREA_CATEGORIES: AreaCategory[] = [
   'Laboratorio',
   'Cómputo',
+  'Comedor',
   'Taller',
   'Oficina',
   'Almacén',
@@ -38,6 +40,7 @@ function todayFormatted(): string {
 export default function NewAreaScreen() {
   const insets = useSafeAreaInsets();
   const { profile, createMatrix } = useIperc();
+  const { grantMatrixAccess } = useAuth();
 
   const [areaNombre, setAreaNombre] = useState('');
   const [areaCodigo, setAreaCodigo] = useState('');
@@ -76,6 +79,7 @@ export default function NewAreaScreen() {
       rows: [],
     });
 
+    await grantMatrixAccess(created.id);
     router.replace(`/matrix/${created.id}`);
   };
 

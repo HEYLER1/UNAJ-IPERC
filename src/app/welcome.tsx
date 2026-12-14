@@ -2,55 +2,64 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS } from '../constants/theme';
+import { COLORS, SHADOWS } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
+
+const SAFEUNAJ_LOGO = require('../../assets/safeunaj-logo.png');
 
 export default function WelcomeScreen() {
   const { markWelcomeSeen } = useIperc();
+  const { user } = useAuth();
 
   const handleStart = async () => {
     await markWelcomeSeen();
-    router.replace('/(tabs)');
+    router.replace(user ? '/(tabs)' : '/login');
   };
 
   return (
     <LinearGradient
-      colors={[COLORS.primaryDark, COLORS.primary, COLORS.primaryLight]}
+      colors={['#071A40', COLORS.primaryDark, COLORS.primary]}
       start={{ x: 0.1, y: 0 }}
       end={{ x: 0.9, y: 1 }}
       style={styles.gradient}
     >
       <SafeAreaView style={styles.container}>
-        {/* Decorative subtle circles */}
         <View style={styles.circleTop} />
         <View style={styles.circleBottom} />
 
         <View style={styles.centerContent}>
-          <View style={styles.emblemOuter}>
-            <View style={styles.emblemInner}>
-              <MaterialIcons name="verified-user" size={50} color={COLORS.accent} />
-            </View>
+          <View style={styles.logoFrame}>
+            <Image source={SAFEUNAJ_LOGO} style={styles.logoImg} resizeMode="cover" />
           </View>
 
           <View style={styles.unajPill}>
             <Text style={styles.unajPillText}>UNIVERSIDAD NACIONAL DE JULIACA</Text>
           </View>
 
-          <Text style={styles.title}>UNAJ IPERC</Text>
+          <Text style={styles.title}>
+            Safe<Text style={styles.titleAccent}>UNAJ</Text>
+          </Text>
+          <Text style={styles.tagline}>Gestión IPERC • Formato SST-FT-003</Text>
+
           <Text style={styles.subtitle}>
-            Sistema de Gestión de Seguridad y Salud en el Trabajo. Identificación de Peligros, Evaluación de Riesgos y Controles (Formato SST-FT-003).
+            Identificación de Peligros, Evaluación de Riesgos y Controles para laboratorios, comedores y áreas universitarias bajo la RM 050-2013-TR.
           </Text>
 
           <View style={styles.featureRow}>
             <View style={styles.featureChip}>
-              <MaterialIcons name="calculate" size={15} color="#DBEAFE" />
+              <MaterialIcons name="verified-user" size={14} color="#FDE68A" />
+              <Text style={styles.featureText}>Roles SST</Text>
+            </View>
+            <View style={styles.featureChip}>
+              <MaterialIcons name="calculate" size={14} color="#FDE68A" />
               <Text style={styles.featureText}>RM 050-2013-TR</Text>
             </View>
             <View style={styles.featureChip}>
-              <MaterialIcons name="table-chart" size={15} color="#DBEAFE" />
-              <Text style={styles.featureText}>Excel SST-FT-003</Text>
+              <MaterialIcons name="table-chart" size={14} color="#FDE68A" />
+              <Text style={styles.featureText}>Excel .xlsx</Text>
             </View>
           </View>
         </View>
@@ -61,8 +70,8 @@ export default function WelcomeScreen() {
             activeOpacity={0.85}
             onPress={handleStart}
           >
-            <Text style={styles.primaryButtonText}>Comenzar Evaluación</Text>
-            <MaterialIcons name="arrow-forward" size={20} color={COLORS.primary} />
+            <Text style={styles.primaryButtonText}>Comenzar</Text>
+            <MaterialIcons name="arrow-forward" size={20} color={COLORS.primaryDark} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -75,7 +84,7 @@ export default function WelcomeScreen() {
           </TouchableOpacity>
 
           <Text style={styles.footerText}>
-            SGSST • RUC 20448261272 • Av. Nueva Zelandia Nro. 631
+            SGSST - UNAJ • RUC 20448261272 • Av. Nueva Zelandia Nro. 631
           </Text>
         </View>
       </SafeAreaView>
@@ -84,9 +93,7 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  gradient: {
-    flex: 1,
-  },
+  gradient: { flex: 1 },
   container: {
     flex: 1,
     justifyContent: 'space-between',
@@ -95,97 +102,104 @@ const styles = StyleSheet.create({
   },
   circleTop: {
     position: 'absolute',
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-    top: -70,
-    right: -60,
+    width: 280,
+    height: 280,
+    borderRadius: 140,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    top: -80,
+    right: -70,
   },
   circleBottom: {
     position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(198,146,20,0.12)',
-    bottom: 120,
-    left: -80,
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(212,160,23,0.12)',
+    bottom: 130,
+    left: -90,
   },
   centerContent: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
-  emblemOuter: {
-    width: 108,
-    height: 108,
+  logoFrame: {
+    width: 120,
+    height: 120,
     borderRadius: 32,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
+    padding: 4,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(253,230,138,0.45)',
+    marginBottom: 20,
+    overflow: 'hidden',
+    ...SHADOWS.floatingBar,
   },
-  emblemInner: {
-    width: 82,
-    height: 82,
-    borderRadius: 24,
-    backgroundColor: 'rgba(10,37,92,0.85)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 27,
   },
   unajPill: {
-    backgroundColor: 'rgba(198,146,20,0.22)',
+    backgroundColor: 'rgba(212,160,23,0.2)',
     borderWidth: 1,
-    borderColor: 'rgba(254,247,224,0.35)',
+    borderColor: 'rgba(253,230,138,0.4)',
     paddingHorizontal: 14,
     paddingVertical: 5,
     borderRadius: 999,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   unajPillText: {
     color: '#FEF3C7',
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '800',
-    letterSpacing: 0.9,
+    letterSpacing: 1,
   },
   title: {
-    fontSize: 34,
+    fontSize: 38,
     fontWeight: '900',
     color: COLORS.white,
-    letterSpacing: 0.5,
-    marginBottom: 10,
+    letterSpacing: 0.4,
+  },
+  titleAccent: {
+    color: '#FACC15',
+  },
+  tagline: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#BFDBFE',
+    marginTop: 2,
+    marginBottom: 14,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 20,
     color: '#DCE7FF',
     textAlign: 'center',
     marginBottom: 22,
   },
   featureRow: {
     flexDirection: 'row',
-    gap: 10,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
   },
   featureChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     backgroundColor: 'rgba(255,255,255,0.12)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 999,
   },
   featureText: {
     color: '#EFF6FF',
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 11.5,
+    fontWeight: '700',
   },
-  actions: {
-    gap: 12,
-  },
+  actions: { gap: 12 },
   primaryButton: {
     backgroundColor: COLORS.white,
     borderRadius: 16,
@@ -195,16 +209,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
+    ...SHADOWS.card,
   },
   primaryButtonText: {
-    color: COLORS.primary,
+    color: COLORS.primaryDark,
     fontSize: 16,
     fontWeight: '800',
   },
   secondaryButton: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.35)',
+    borderColor: 'rgba(255,255,255,0.32)',
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 20,
@@ -220,7 +235,7 @@ const styles = StyleSheet.create({
   },
   footerText: {
     textAlign: 'center',
-    color: 'rgba(220,231,255,0.75)',
+    color: 'rgba(220,231,255,0.72)',
     fontSize: 11,
     marginTop: 4,
   },

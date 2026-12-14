@@ -60,7 +60,26 @@ export function IpercProvider({ children }: { children: React.ReactNode }) {
         ]);
         if (!mounted) return;
         if (storedMatrices) {
-          setMatrices(JSON.parse(storedMatrices));
+          const parsed: IpercMatrix[] = JSON.parse(storedMatrices);
+          const seedMap = new Map(SEED_MATRICES.map((s) => [s.id, s]));
+          let changed = false;
+          const synced = parsed.map((m) => {
+            if (m.id === 'mat-comedor-dbu-com01' && m.areaNombre.includes('AYABACAS')) {
+              changed = true;
+              const fresh = seedMap.get(m.id)!;
+              return { ...m, areaNombre: fresh.areaNombre, empleador: fresh.empleador };
+            }
+            return m;
+          });
+          const existingIds = new Set(synced.map((m) => m.id));
+          const missingSeeds = SEED_MATRICES.filter((s) => !existingIds.has(s.id));
+          if (missingSeeds.length > 0 || changed) {
+            const merged = [...synced, ...missingSeeds];
+            setMatrices(merged);
+            await AsyncStorage.setItem(STORAGE_KEYS.MATRICES, JSON.stringify(merged));
+          } else {
+            setMatrices(synced);
+          }
         } else {
           await AsyncStorage.setItem(STORAGE_KEYS.MATRICES, JSON.stringify(SEED_MATRICES));
         }

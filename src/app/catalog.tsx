@@ -13,10 +13,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HazardTypeChip } from '../components/RiskBadge';
 import { COLORS, SHADOWS } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { HAZARD_CATALOG } from '../data/seedMatrices';
 
 export default function CatalogScreen() {
   const insets = useSafeAreaInsets();
+  const { permissions } = useAuth();
   const [query, setQuery] = useState('');
 
   const items = useMemo(() => {
@@ -82,18 +84,20 @@ export default function CatalogScreen() {
               {item.medidaSugerida}
             </Text>
 
-            <TouchableOpacity
-              style={styles.useBtn}
-              onPress={() =>
-                router.push({
-                  pathname: '/evaluate',
-                  params: { catalogId: item.id },
-                })
-              }
-            >
-              <MaterialIcons name="add-task" size={17} color={COLORS.primary} />
-              <Text style={styles.useBtnText}>Usar en Evaluación IPERC</Text>
-            </TouchableOpacity>
+            {permissions.canEditRows && (
+              <TouchableOpacity
+                style={styles.useBtn}
+                onPress={() =>
+                  router.push({
+                    pathname: '/evaluate',
+                    params: { catalogId: item.id },
+                  })
+                }
+              >
+                <MaterialIcons name="add-task" size={17} color={COLORS.primary} />
+                <Text style={styles.useBtnText}>Usar en Evaluación IPERC</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ))}
       </ScrollView>

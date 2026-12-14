@@ -2,12 +2,14 @@ import { Redirect } from 'expo-router';
 import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { COLORS } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
 
 export default function IndexRedirect() {
   const { loading, hasSeenWelcome } = useIperc();
+  const { user, authLoading } = useAuth();
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <View style={styles.loader}>
         <ActivityIndicator size="large" color={COLORS.primary} />
@@ -15,7 +17,11 @@ export default function IndexRedirect() {
     );
   }
 
-  return <Redirect href={hasSeenWelcome ? '/(tabs)' : '/welcome'} />;
+  if (!hasSeenWelcome) {
+    return <Redirect href="/welcome" />;
+  }
+
+  return <Redirect href={user ? '/(tabs)' : '/login'} />;
 }
 
 const styles = StyleSheet.create({

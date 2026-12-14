@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "UNAJ IPERC",
-    "slug": "unaj-iperc",
-    "scheme": "unaj-iperc",
+    "name": "SafeUNAJ",
+    "slug": "safeunaj",
+    "scheme": "safeunaj",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

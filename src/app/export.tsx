@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
 import { IpercMatrix } from '../types/iperc';
 import { buildExcelFilename } from '../utils/excelGenerator';
@@ -21,7 +22,9 @@ import { exportMatrixToExcel } from '../utils/exportExcel';
 export default function ExportHubScreen() {
   const insets = useSafeAreaInsets();
   const { matrices } = useIperc();
+  const { canAccessMatrix } = useAuth();
   const [exportingId, setExportingId] = useState<string | null>(null);
+  const visibleMatrices = matrices.filter((m) => canAccessMatrix(m.id));
 
   const handleExport = async (matrix: IpercMatrix) => {
     try {
@@ -71,7 +74,7 @@ export default function ExportHubScreen() {
           </Text>
         </View>
 
-        {matrices.map((m) => {
+        {visibleMatrices.map((m) => {
           const busy = exportingId === m.id;
           return (
             <View key={m.id} style={styles.card}>
