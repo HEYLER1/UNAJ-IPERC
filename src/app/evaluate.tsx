@@ -93,6 +93,7 @@ export default function EvaluateScreen() {
       }
   );
   const [selectedCriteria, setSelectedCriteria] = useState<Set<keyof RiskScore>>(new Set());
+  const [selectedResidualCriteria, setSelectedResidualCriteria] = useState<Set<keyof RiskScore>>(new Set());
   const [residualTouched, setResidualTouched] = useState(false);
 
   const [controles, setControles] = useState<ControlHierarchy>(
@@ -124,6 +125,8 @@ export default function EvaluateScreen() {
 
   const actualEval = useMemo(() => evaluateRisk(actualScore), [actualScore]);
   const residualEval = useMemo(() => evaluateRisk(residualScore), [residualScore]);
+  const actualReady = Boolean(existingRow) || selectedCriteria.size === RM050_CRITERIA.length;
+  const residualReady = residualEvaluado && (Boolean(existingRow?.residualEvaluado) || selectedResidualCriteria.size === RM050_CRITERIA.length);
 
   const toggleControl = (key: keyof ControlHierarchy) => {
     setControles((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -168,6 +171,10 @@ export default function EvaluateScreen() {
     }
     if (!existingRow && selectedCriteria.size !== RM050_CRITERIA.length) {
       Alert.alert('Índices pendientes', 'Selecciona expresamente A, B, C, D y severidad para esta actividad.');
+      return;
+    }
+    if (residualEvaluado && !existingRow?.residualEvaluado && selectedResidualCriteria.size !== RM050_CRITERIA.length) {
+      Alert.alert('Índices residuales pendientes', 'Selecciona expresamente A, B, C, D y severidad antes de guardar la reevaluación.');
       return;
     }
     if ((hasControl(controles) || actualEval.ir >= 9) && !medidaControl.trim()) {
@@ -267,13 +274,13 @@ export default function EvaluateScreen() {
         {/* Live Actual -> Residual Banner */}
         <View style={styles.liveBanner}>
           <View style={styles.liveCol}>
-            <Text style={styles.liveLabel}>ACTUAL (IP {actualEval.ip} × IS {actualScore.severidad})</Text>
-            {(existingRow || selectedCriteria.size === RM050_CRITERIA.length) && <RiskBadge level={actualEval.level} score={actualEval.ir} compact />}
+            <Text style={styles.liveLabel}>{actualReady ? `ACTUAL (IP ${actualEval.ip} × IS ${actualScore.severidad})` : 'ACTUAL: Pendiente de evaluación'}</Text>
+            {actualReady && <RiskBadge level={actualEval.level} score={actualEval.ir} compact />}
           </View>
           <MaterialIcons name="arrow-forward" size={18} color="#DBEAFE" />
           <View style={styles.liveCol}>
-            <Text style={styles.liveLabel}>RESIDUAL (IP {residualEval.ip} × IS {residualScore.severidad})</Text>
-            <RiskBadge level={residualEval.level} score={residualEval.ir} compact />
+            <Text style={styles.liveLabel}>{residualReady ? `RESIDUAL (IP ${residualEval.ip} × IS ${residualScore.severidad})` : 'RESIDUAL: Pendiente de evaluación'}</Text>
+            {residualReady && <RiskBadge level={residualEval.level} score={residualEval.ir} compact />}
           </View>
         </View>
       </LinearGradient>
@@ -388,7 +395,7 @@ export default function EvaluateScreen() {
         <View style={styles.card}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>2. Evaluación de Riesgo Actual</Text>
-            <RiskBadge level={actualEval.level} score={actualEval.ir} compact />
+            {actualReady && <RiskBadge level={actualEval.level} score={actualEval.ir} compact />}
           </View>
           {RM050_CRITERIA.map((crit) => (
             <ScoreSelector
@@ -462,17 +469,18 @@ export default function EvaluateScreen() {
         <View style={styles.card}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>4. Evaluación de Riesgo Residual</Text>
-            {residualEvaluado && <RiskBadge level={residualEval.level} score={residualEval.ir} compact />}
+            {residualReady && <RiskBadge level={residualEval.level} score={residualEval.ir} compact />}
           </View>
           {RM050_CRITERIA.map((crit) => (
             <ScoreSelector
               key={`res-${crit.key}`}
               code={crit.code}
               title={crit.title}
-              value={residualEvaluado ? residualScore[crit.key] : undefined}
+              value={existingRow?.residualEvaluado || selectedResidualCriteria.has(crit.key) ? residualScore[crit.key] : undefined}
               options={crit.options}
               onChange={(val) => {
                 setResidualTouched(true);
+                setSelectedResidualCriteria((prev) => new Set(prev).add(crit.key));
                 setResidualScore((prev) => ({ ...prev, [crit.key]: val }));
                 setResidualEvaluado(true);
               }}
@@ -480,7 +488,7 @@ export default function EvaluateScreen() {
           ))}
           <Text style={styles.label}>Justificación de cualquier cambio residual</Text>
           <TextInput style={[styles.input, styles.multilineLarge]} multiline placeholder="Explica qué índice cambia y por qué. Sin verificación, el resultado es solo estimado." placeholderTextColor={COLORS.textMuted} value={justificacionResidual} onChangeText={setJustificacionResidual} />
-          <Text style={styles.label}>{residualEvaluado ? 'Residual estimado: requiere sustento de medida implementada y evidencia para guardar.' : 'Pendiente de reevaluación: el respaldo interno no representa un residual calculado.'}</Text>
+          <Text style={styles.label}>{residualReady ? 'Residual estimado: requiere sustento de medida implementada y evidencia para guardar.' : 'Pendiente de evaluación: selecciona A, B, C, D e IS para reevaluar el residual.'}</Text>
           <TouchableOpacity style={[styles.controlToggle, residualVerificado && styles.controlToggleActive]} onPress={() => setResidualVerificado((value) => !value)}>
             <MaterialIcons name={residualVerificado ? 'check-box' : 'check-box-outline-blank'} size={17} color={residualVerificado ? COLORS.white : COLORS.textMuted} />
             <Text style={[styles.controlToggleText, residualVerificado && styles.controlToggleTextActive]}>Confirmar residual verificado</Text>

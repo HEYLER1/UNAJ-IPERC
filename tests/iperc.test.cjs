@@ -53,6 +53,33 @@ test('las 44 filas y los 8 ejemplos fueron revisados sin reducción presunta', (
   assert.ok(SEED_MATRICES[1].rows.every((row) => !['Físicos', 'Eléctricos', 'Ergonómicos'].includes(row.proceso)));
 });
 
+test('las jerarquías propuestas corresponden a las medidas de las 44 filas', () => {
+  for (const [id, row] of Object.entries(FINAL_ROW_CORRECTIONS)) {
+    const measure = row.medidaControlPropuesta;
+    assert.deepEqual(row.controles, {
+      eliminacion: /\bE:/.test(measure),
+      sustitucion: /\bSUST:/.test(measure),
+      ingenieria: /\bING:/.test(measure),
+      administrativos: /\bADM:/.test(measure),
+      epp: /\bEPP:/.test(measure),
+    }, id);
+    assert.doesNotMatch(measure, /No afirmar|No inventar|No dar por hecho|se evalúa aparte|evaluar aparte|S=3/, id);
+  }
+  for (const id of ['q-07', 'q-09', 'q-10', 'q-12', 'com-11', 'gym-05']) {
+    assert.equal(FINAL_ROW_CORRECTIONS[id].controles.epp, true, id);
+  }
+  for (const item of HAZARD_CATALOG) {
+    const measure = item.medidaSugerida;
+    assert.deepEqual(item.controlesSugeridos, {
+      eliminacion: /\bE:/.test(measure),
+      sustitucion: /\bSUST:/.test(measure),
+      ingenieria: /\bING:/.test(measure),
+      administrativos: /\bADM:/.test(measure),
+      epp: /\bEPP:/.test(measure),
+    }, item.id);
+  }
+});
+
 test('migración respeta ediciones y no restaura ejemplos eliminados', () => {
   const old = structuredClone(BASE_SEED_MATRICES[1]);
   old.rows[0].peligro = 'Peligro editado por evaluador';

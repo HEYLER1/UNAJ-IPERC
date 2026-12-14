@@ -100,6 +100,27 @@ async function main() {
       assert.match(restored, /Reducción verificada/);
       assert.match(restored, /44/);
       console.log(`${width}x${height}: sesión y 44 registros conservados tras recargar`);
+
+      const evaluationButton = await evaluate(`(() => {
+        const label = Array.from(document.querySelectorAll('*'))
+          .find((node) => node.textContent?.trim() === 'Evaluar Peligro' && node.children.length === 0);
+        if (!label) return null;
+        const rect = label.getBoundingClientRect();
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      })()`);
+      assert.ok(evaluationButton, 'No se encontró el acceso a evaluación');
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: evaluationButton.x, y: evaluationButton.y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: evaluationButton.x, y: evaluationButton.y, button: 'left', clickCount: 1 });
+      let evaluation = '';
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await pause(250);
+        evaluation = await evaluate('document.body.innerText');
+        if (evaluation.includes('ACTUAL: Pendiente de evaluación') && evaluation.includes('RESIDUAL: Pendiente de evaluación')) break;
+      }
+      assert.match(evaluation, /ACTUAL: Pendiente de evaluación/);
+      assert.match(evaluation, /RESIDUAL: Pendiente de evaluación/);
+      assert.doesNotMatch(evaluation, /Trivial/);
+      console.log(`${width}x${height}: nueva evaluación sin puntajes predeterminados visibles`);
     }
     ws.close();
   } finally {
