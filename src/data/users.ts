@@ -63,7 +63,7 @@ export const ROLE_META: Record<
 export const UNAJ_DEMO_USERS: AuthUser[] = [
   {
     id: 'usr-admin-sst',
-    nombre: 'Ing. Responsable SST - UNAJ',
+    nombre: 'Cuenta demo - Administración SST',
     correo: 'sst@unaj.edu.pe',
     password: 'unaj2026',
     role: 'admin',
@@ -73,7 +73,7 @@ export const UNAJ_DEMO_USERS: AuthUser[] = [
   },
   {
     id: 'usr-eval-quimica',
-    nombre: 'Mg. Jefe Lab. Química II (SL01LA08)',
+    nombre: 'Cuenta demo - Química II (SL01LA08)',
     correo: 'quimica@unaj.edu.pe',
     password: 'unaj2026',
     role: 'evaluador',
@@ -84,7 +84,7 @@ export const UNAJ_DEMO_USERS: AuthUser[] = [
   },
   {
     id: 'usr-eval-computo',
-    nombre: 'Resp. Lab. Cómputo (SL01LA03)',
+    nombre: 'Cuenta demo - Cómputo (SL01LA03)',
     correo: 'computo@unaj.edu.pe',
     password: 'unaj2026',
     role: 'evaluador',
@@ -95,7 +95,7 @@ export const UNAJ_DEMO_USERS: AuthUser[] = [
   },
   {
     id: 'usr-eval-comedor',
-    nombre: 'Jefe Servicios Alimentarios (DBU)',
+    nombre: 'Cuenta demo - Comedor',
     correo: 'comedor@unaj.edu.pe',
     password: 'unaj2026',
     role: 'evaluador',
@@ -106,7 +106,7 @@ export const UNAJ_DEMO_USERS: AuthUser[] = [
   },
   {
     id: 'usr-eval-gimnasio',
-    nombre: 'Encargado Gimnasio UNAJ (DBU)',
+    nombre: 'Cuenta demo - Gimnasio',
     correo: 'gimnasio@unaj.edu.pe',
     password: 'unaj2026',
     role: 'evaluador',
@@ -117,7 +117,7 @@ export const UNAJ_DEMO_USERS: AuthUser[] = [
   },
   {
     id: 'usr-visor-comite',
-    nombre: 'Auditor Comité SST - UNAJ',
+    nombre: 'Cuenta demo - Visor',
     correo: 'auditor@unaj.edu.pe',
     password: 'unaj2026',
     role: 'visor',

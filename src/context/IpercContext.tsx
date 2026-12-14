@@ -3,11 +3,14 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { evaluateRisk } from '../constants/rm050';
 import { DEFAULT_PROFILE, SEED_MATRICES } from '../data/seedMatrices';
 import { EvaluatorProfile, IpercMatrix, IpercRow, RiskLevel } from '../types/iperc';
+import { mergeStoredMatrices } from '../utils/storageMigration';
+import { useAuth } from './AuthContext';
 
 const STORAGE_KEYS = {
   MATRICES: '@unaj_iperc_matrices_v1',
   PROFILE: '@unaj_iperc_profile_v1',
   ONBOARDED: '@unaj_iperc_onboarded_v1',
+  DELETED_SEEDS: '@unaj_iperc_deleted_seeds_v1',
 };
 
 interface IpercStats {
@@ -44,6 +47,7 @@ function generateId(prefix: string) {
 }
 
 export function IpercProvider({ children }: { children: React.ReactNode }) {
+  const { permissions, canAccessMatrix } = useAuth();
   const [matrices, setMatrices] = useState<IpercMatrix[]>(SEED_MATRICES);
   const [profile, setProfile] = useState<EvaluatorProfile>(DEFAULT_PROFILE);
   const [hasSeenWelcome, setHasSeenWelcome] = useState<boolean>(false);
@@ -53,32 +57,20 @@ export function IpercProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     async function load() {
       try {
-        const [storedMatrices, storedProfile, storedOnboarded] = await Promise.all([
+        const [storedMatrices, storedProfile, storedOnboarded, storedDeletedSeeds] = await Promise.all([
           AsyncStorage.getItem(STORAGE_KEYS.MATRICES),
           AsyncStorage.getItem(STORAGE_KEYS.PROFILE),
           AsyncStorage.getItem(STORAGE_KEYS.ONBOARDED),
+          AsyncStorage.getItem(STORAGE_KEYS.DELETED_SEEDS),
         ]);
         if (!mounted) return;
         if (storedMatrices) {
           const parsed: IpercMatrix[] = JSON.parse(storedMatrices);
-          const seedMap = new Map(SEED_MATRICES.map((s) => [s.id, s]));
-          let changed = false;
-          const synced = parsed.map((m) => {
-            if (m.id === 'mat-comedor-dbu-com01' && m.areaNombre.includes('AYABACAS')) {
-              changed = true;
-              const fresh = seedMap.get(m.id)!;
-              return { ...m, areaNombre: fresh.areaNombre, empleador: fresh.empleador };
-            }
-            return m;
-          });
-          const existingIds = new Set(synced.map((m) => m.id));
-          const missingSeeds = SEED_MATRICES.filter((s) => !existingIds.has(s.id));
-          if (missingSeeds.length > 0 || changed) {
-            const merged = [...synced, ...missingSeeds];
-            setMatrices(merged);
+          const deletedSeeds: string[] = storedDeletedSeeds ? JSON.parse(storedDeletedSeeds) : [];
+          const merged = mergeStoredMatrices(parsed, deletedSeeds);
+          setMatrices(merged);
+          if (JSON.stringify(merged) !== JSON.stringify(parsed)) {
             await AsyncStorage.setItem(STORAGE_KEYS.MATRICES, JSON.stringify(merged));
-          } else {
-            setMatrices(synced);
           }
         } else {
           await AsyncStorage.setItem(STORAGE_KEYS.MATRICES, JSON.stringify(SEED_MATRICES));
@@ -119,6 +111,7 @@ export function IpercProvider({ children }: { children: React.ReactNode }) {
 
   const createMatrix = useCallback(
     async (matrix: Omit<IpercMatrix, 'id' | 'updatedAt'>) => {
+      if (!permissions.canCreateArea) throw new Error('Sin permiso para crear matrices');
       const created: IpercMatrix = {
         ...matrix,
         id: generateId('mat'),
@@ -127,75 +120,94 @@ export function IpercProvider({ children }: { children: React.ReactNode }) {
       await persistMatrices([created, ...matrices]);
       return created;
     },
-    [matrices, persistMatrices]
+    [matrices, persistMatrices, permissions.canCreateArea]
   );
 
   const updateMatrix = useCallback(
     async (id: string, patch: Partial<IpercMatrix>) => {
+      if (!canAccessMatrix(id)) throw new Error('Sin acceso a esta matriz');
+      if (patch.estado === 'Aprobada' && !permissions.canApproveMatrix) throw new Error('Sin permiso para aprobar');
+      if (patch.estado === 'En revisión' && !permissions.canSubmitReview) throw new Error('Sin permiso para enviar a revisión');
+      if (patch.estado === 'Borrador' && !permissions.canApproveMatrix) throw new Error('Sin permiso para reabrir');
       const next = matrices.map((m) =>
         m.id === id ? { ...m, ...patch, updatedAt: new Date().toISOString() } : m
       );
       await persistMatrices(next);
     },
-    [matrices, persistMatrices]
+    [matrices, persistMatrices, canAccessMatrix, permissions]
   );
 
   const deleteMatrix = useCallback(
     async (id: string) => {
+      if (!permissions.canDeleteArea || !canAccessMatrix(id)) throw new Error('Sin permiso para eliminar esta matriz');
+      if (SEED_MATRICES.some((m) => m.id === id)) {
+        const deleted = JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.DELETED_SEEDS)) ?? '[]') as string[];
+        if (!deleted.includes(id)) await AsyncStorage.setItem(STORAGE_KEYS.DELETED_SEEDS, JSON.stringify([...deleted, id]));
+      }
       const next = matrices.filter((m) => m.id !== id);
       await persistMatrices(next);
     },
-    [matrices, persistMatrices]
+    [matrices, persistMatrices, canAccessMatrix, permissions.canDeleteArea]
   );
 
   const addRow = useCallback(
     async (matrixId: string, row: Omit<IpercRow, 'id'>) => {
+      if (!permissions.canEditRows || !canAccessMatrix(matrixId)) throw new Error('Sin permiso para editar esta matriz');
       const newRow: IpercRow = { ...row, id: generateId('row') };
       const next = matrices.map((m) =>
         m.id === matrixId
-          ? { ...m, rows: [...m.rows, newRow], updatedAt: new Date().toISOString() }
+          ? { ...m, rows: [...m.rows, newRow], estado: 'Borrador' as const, aprobadoPor: undefined, fechaAprobacion: undefined, updatedAt: new Date().toISOString() }
           : m
       );
       await persistMatrices(next);
       return newRow;
     },
-    [matrices, persistMatrices]
+    [matrices, persistMatrices, canAccessMatrix, permissions.canEditRows]
   );
 
   const updateRow = useCallback(
     async (matrixId: string, rowId: string, patch: Partial<IpercRow>) => {
+      if (!permissions.canEditRows || !canAccessMatrix(matrixId)) throw new Error('Sin permiso para editar esta matriz');
       const next = matrices.map((m) =>
         m.id === matrixId
           ? {
               ...m,
               rows: m.rows.map((r) => (r.id === rowId ? { ...r, ...patch } : r)),
+              estado: 'Borrador' as const,
+              aprobadoPor: undefined,
+              fechaAprobacion: undefined,
               updatedAt: new Date().toISOString(),
             }
           : m
       );
       await persistMatrices(next);
     },
-    [matrices, persistMatrices]
+    [matrices, persistMatrices, canAccessMatrix, permissions.canEditRows]
   );
 
   const deleteRow = useCallback(
     async (matrixId: string, rowId: string) => {
+      if (!permissions.canEditRows || !canAccessMatrix(matrixId)) throw new Error('Sin permiso para editar esta matriz');
       const next = matrices.map((m) =>
         m.id === matrixId
           ? {
               ...m,
               rows: m.rows.filter((r) => r.id !== rowId),
+              estado: 'Borrador' as const,
+              aprobadoPor: undefined,
+              fechaAprobacion: undefined,
               updatedAt: new Date().toISOString(),
             }
           : m
       );
       await persistMatrices(next);
     },
-    [matrices, persistMatrices]
+    [matrices, persistMatrices, canAccessMatrix, permissions.canEditRows]
   );
 
   const updateProfile = useCallback(
     async (patch: Partial<EvaluatorProfile>) => {
+      if (!permissions.canEditInstitution) throw new Error('Sin permiso para editar datos institucionales');
       const next = { ...profile, ...patch };
       setProfile(next);
       try {
@@ -204,14 +216,16 @@ export function IpercProvider({ children }: { children: React.ReactNode }) {
         console.warn('Error persisting profile:', e);
       }
     },
-    [profile]
+    [profile, permissions.canEditInstitution]
   );
 
   const resetDemoData = useCallback(async () => {
+    if (!permissions.canDeleteArea) throw new Error('Sin permiso para reiniciar datos');
+    await AsyncStorage.removeItem(STORAGE_KEYS.DELETED_SEEDS);
     await persistMatrices(SEED_MATRICES);
     setProfile(DEFAULT_PROFILE);
     await AsyncStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(DEFAULT_PROFILE));
-  }, [persistMatrices]);
+  }, [persistMatrices, permissions.canDeleteArea]);
 
   const stats = useMemo<IpercStats>(() => {
     let totalRows = 0;
@@ -234,7 +248,7 @@ export function IpercProvider({ children }: { children: React.ReactNode }) {
         } else {
           tolerableOrTrivialCount++;
         }
-        if (residual.ir < actual.ir) {
+        if (r.residualVerificado && residual.ir < actual.ir) {
           residualReducedCount++;
         }
       }

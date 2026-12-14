@@ -34,7 +34,7 @@ export default function ExportHubScreen() {
       const res = await exportMatrixToExcel(matrix);
       Alert.alert(
         'Excel Generado',
-        `Archivo: ${res.filename}\nSe generó con el diseño oficial UNAJ (${matrix.codigoFormato}) para ${matrix.areaNombre}.`
+        `Archivo: ${res.filename}\nMatriz: ${matrix.areaNombre}.`
       );
     } catch (e) {
       Alert.alert('Error al exportar', String(e));
@@ -56,7 +56,7 @@ export default function ExportHubScreen() {
             <MaterialIcons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>Formato Oficial UNAJ SST-FT-003</Text>
+            <Text style={styles.eyebrow}>Matriz IPERC · SST-FT-003</Text>
             <Text style={styles.title}>Exportar Matriz a Excel</Text>
           </View>
         </View>
@@ -78,7 +78,7 @@ export default function ExportHubScreen() {
         <View style={styles.infoBanner}>
           <MaterialIcons name="table-chart" size={22} color={COLORS.success} />
           <Text style={styles.infoBannerText}>
-            Selecciona el área evaluada para generar su archivo .xlsx con el encabezado institucional UNAJ, colores de riesgo y fórmulas automáticas.
+            Selecciona el área para generar y compartir su matriz Excel.
           </Text>
         </View>
 

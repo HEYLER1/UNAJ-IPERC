@@ -17,11 +17,15 @@ export default function IndexRedirect() {
     );
   }
 
+  if (user) {
+    return <Redirect href="/(tabs)" />;
+  }
+
   if (!hasSeenWelcome) {
     return <Redirect href="/welcome" />;
   }
 
-  return <Redirect href={user ? '/(tabs)' : '/login'} />;
+  return <Redirect href="/login" />;
 }
 
 const styles = StyleSheet.create({

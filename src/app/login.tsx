@@ -205,7 +205,7 @@ export default function LoginScreen() {
           {/* Divider */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>ACCESO RÁPIDO POR ROL</Text>
+            <Text style={styles.dividerText}>ACCESO DE DEMOSTRACIÓN POR ROL</Text>
             <View style={styles.dividerLine} />
           </View>
 

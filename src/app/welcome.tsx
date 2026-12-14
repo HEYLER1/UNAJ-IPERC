@@ -100,9 +100,6 @@ export default function WelcomeScreen() {
             <Text style={styles.secondaryButtonText}>Ver criterios RM 050-2013-TR</Text>
           </TouchableOpacity>
 
-          <Text style={styles.footerText}>
-            SGSST - UNAJ • RUC 20448261272 • Av. Nueva Zelandia Nro. 631
-          </Text>
         </View>
         </ScrollView>
       </SafeAreaView>
@@ -253,11 +250,5 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontSize: 14,
     fontWeight: '700',
-  },
-  footerText: {
-    textAlign: 'center',
-    color: 'rgba(220,231,255,0.72)',
-    fontSize: 11,
-    marginTop: 4,
   },
 });

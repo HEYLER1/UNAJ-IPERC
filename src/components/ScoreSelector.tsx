@@ -7,7 +7,7 @@ import { ScoreValue } from '../types/iperc';
 interface ScoreSelectorProps {
   code: string;
   title: string;
-  value: ScoreValue;
+  value?: ScoreValue;
   options: CriterionOption[];
   onChange: (value: ScoreValue) => void;
 }

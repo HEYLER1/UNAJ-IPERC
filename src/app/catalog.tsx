@@ -47,7 +47,7 @@ export default function CatalogScreen() {
             <MaterialIcons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>Biblioteca Estándar UNAJ</Text>
+            <Text style={styles.eyebrow}>Ejemplos para evaluación</Text>
             <Text style={styles.title}>Catálogo de Peligros</Text>
           </View>
         </View>
@@ -87,8 +87,12 @@ export default function CatalogScreen() {
               <Text style={styles.bold}>Riesgo: </Text>
               {item.riesgo}
             </Text>
+            <Text style={styles.riesgoText}>
+              <Text style={styles.bold}>Consecuencia posible: </Text>
+              {item.consecuencia}
+            </Text>
             <Text style={styles.controlText}>
-              <Text style={styles.bold}>Control sugerido: </Text>
+              <Text style={styles.bold}>Controles propuestos: </Text>
               {item.medidaSugerida}
             </Text>
 

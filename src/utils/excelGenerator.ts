@@ -86,6 +86,10 @@ function riskStyleId(level: RiskLevel): number {
   }
 }
 
+function riskLevelFormula(scoreCell: string): string {
+  return `IF(${scoreCell}<=4,"Trivial",IF(${scoreCell}<=8,"Tolerable",IF(${scoreCell}<=16,"Moderado",IF(${scoreCell}<=24,"Importante","Intolerable"))))`;
+}
+
 function buildStylesXml(): string {
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -149,6 +153,13 @@ function buildStylesXml(): string {
     <xf numFmtId="0" fontId="3" fillId="11" borderId="1" xfId="0" applyFont="1" applyFill="1" applyAlignment="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
     <xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyAlignment="1" applyBorder="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
   </cellXfs>
+  <dxfs count="5">
+    <dxf><fill><patternFill patternType="solid"><fgColor rgb="FF00B050"/></patternFill></fill></dxf>
+    <dxf><fill><patternFill patternType="solid"><fgColor rgb="FF00B050"/></patternFill></fill></dxf>
+    <dxf><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill></dxf>
+    <dxf><fill><patternFill patternType="solid"><fgColor rgb="FFFF0000"/></patternFill></fill></dxf>
+    <dxf><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/></patternFill></fill></dxf>
+  </dxfs>
 </styleSheet>`;
 }
 
@@ -170,8 +181,9 @@ function renderRow(rowNum: number, cells: CellSpec[], height?: number): string {
       const c = cellMap.get(col)!;
       const ref = `${colLetter(col)}${rowNum}`;
       if (c.formula) {
-        const cached = typeof c.value === 'number' ? `<v>${c.value}</v>` : '';
-        return `<c r="${ref}" s="${c.style}"><f>${xmlEscape(c.formula)}</f>${cached}</c>`;
+        const cached = c.value === undefined ? '' : `<v>${xmlEscape(String(c.value))}</v>`;
+        const type = typeof c.value === 'string' ? ' t="str"' : '';
+        return `<c r="${ref}"${type} s="${c.style}"><f>${xmlEscape(c.formula)}</f>${cached}</c>`;
       }
       if (typeof c.value === 'number') {
         return `<c r="${ref}" s="${c.style}"><v>${c.value}</v></c>`;
@@ -358,7 +370,10 @@ function buildSheetXml(matrix: IpercMatrix): string {
   const areaTitle = matrix.areaCodigo
     ? `MATRIZ IPERC - ${matrix.areaNombre.toUpperCase()} (${matrix.areaCodigo})`
     : `MATRIZ IPERC - ${matrix.areaNombre.toUpperCase()}`;
-  rowsXml.push(renderRow(8, fillMergedRange(1, 28, STYLE.NAVY_BANNER, areaTitle), 24));
+  const originNote = matrix.origenDatos && matrix.origenDatos !== 'Registro del evaluador'
+    ? ` — ${matrix.origenDatos.toUpperCase()}`
+    : '';
+  rowsXml.push(renderRow(8, fillMergedRange(1, 28, STYLE.NAVY_BANNER, `${areaTitle}${originNote}`), 32));
 
   // Row 9 - Main column groups
   rowsXml.push(
@@ -371,8 +386,8 @@ function buildSheetXml(matrix: IpercMatrix): string {
           STYLE.GOLD_HEADER,
           'Identificación de peligros, riesgos y consecuencias'
         ),
-        ...fillMergedRange(6, 13, STYLE.PEACH_HEADER, 'Evaluación de riesgo actual'),
-        ...fillMergedRange(14, 19, STYLE.CREAM_HEADER, 'Medidas de control existente'),
+        ...fillMergedRange(6, 13, STYLE.PEACH_HEADER, matrix.origenDatos === 'Registro del evaluador' ? 'Evaluación de riesgo actual' : 'Riesgo actual referencial (A–D ejemplo; S orientativa)'),
+        ...fillMergedRange(14, 19, STYLE.CREAM_HEADER, 'Medidas de control propuestas'),
         ...fillMergedRange(20, 27, STYLE.CREAM_HEADER, 'Evaluación de riesgo residual'),
         { col: 28, value: 'Responsable', style: STYLE.CREAM_HEADER },
       ],
@@ -389,7 +404,7 @@ function buildSheetXml(matrix: IpercMatrix): string {
         { col: 2, value: 'Actividad', style: STYLE.GOLD_HEADER },
         { col: 3, value: 'Peligro', style: STYLE.GOLD_HEADER },
         { col: 4, value: 'Tipo de Peligro', style: STYLE.GOLD_HEADER },
-        { col: 5, value: 'Riesgo', style: STYLE.GOLD_HEADER },
+        { col: 5, value: 'Riesgo / Consecuencia', style: STYLE.GOLD_HEADER },
         ...fillMergedRange(6, 10, STYLE.PEACH_HEADER, 'Probabilidad'),
         { col: 11, value: 'Índice de Severidad (IS)', style: STYLE.PEACH_ROTATED },
         { col: 12, value: 'Índice de Riesgo (IP * IS)', style: STYLE.PEACH_ROTATED },
@@ -477,11 +492,13 @@ function buildSheetXml(matrix: IpercMatrix): string {
     const rNum = startDataRow + idx;
     const actual = evaluateRisk(row.evaluacionActual);
     const residual = evaluateRisk(row.evaluacionResidual);
+    const hasResidual = row.residualEvaluado === true;
 
     // Estimate row height based on longest text cell
     const maxLen = Math.max(
       row.peligro.length,
       row.riesgo.length,
+      row.consecuencia?.length ?? 0,
       row.medidaControlPropuesta.length
     );
     const rowHeight = Math.max(54, Math.min(130, Math.ceil(maxLen / 28) * 15 + 16));
@@ -494,16 +511,16 @@ function buildSheetXml(matrix: IpercMatrix): string {
           { col: 2, value: row.actividad, style: STYLE.CELL_CENTER },
           { col: 3, value: row.peligro, style: STYLE.CELL_LEFT },
           { col: 4, value: row.tipoPeligro, style: STYLE.CELL_CENTER },
-          { col: 5, value: row.riesgo, style: STYLE.CELL_LEFT },
+          { col: 5, value: `Riesgo: ${row.riesgo}\nConsecuencia: ${row.consecuencia || 'Pendiente de completar'}`, style: STYLE.CELL_LEFT },
           // Evaluacion Actual
           { col: 6, value: row.evaluacionActual.personasExpuestas, style: STYLE.NUM_NORMAL },
           { col: 7, value: row.evaluacionActual.procedimientos, style: STYLE.NUM_NORMAL },
           { col: 8, value: row.evaluacionActual.capacitacion, style: STYLE.NUM_NORMAL },
           { col: 9, value: row.evaluacionActual.exposicion, style: STYLE.NUM_NORMAL },
-          { col: 10, formula: `SUM(F${rNum}:I${rNum})`, value: actual.ip, style: STYLE.NUM_BOLD },
+          { col: 10, formula: `IF(COUNT(F${rNum}:I${rNum})=4,SUM(F${rNum}:I${rNum}),"")`, value: actual.ip, style: STYLE.NUM_BOLD },
           { col: 11, value: row.evaluacionActual.severidad, style: STYLE.NUM_NORMAL },
-          { col: 12, formula: `J${rNum}*K${rNum}`, value: actual.ir, style: STYLE.NUM_BOLD },
-          { col: 13, value: actual.level, style: riskStyleId(actual.level) },
+          { col: 12, formula: `IF(AND(ISNUMBER(J${rNum}),ISNUMBER(K${rNum})),J${rNum}*K${rNum},"")`, value: actual.ir, style: STYLE.NUM_BOLD },
+          { col: 13, formula: `IF(L${rNum}="","",${riskLevelFormula(`L${rNum}`)})`, value: actual.level, style: riskStyleId(actual.level) },
           // Controles
           { col: 14, value: row.controles.eliminacion ? 'X' : '', style: STYLE.NUM_BOLD },
           { col: 15, value: row.controles.sustitucion ? 'X' : '', style: STYLE.NUM_BOLD },
@@ -512,14 +529,14 @@ function buildSheetXml(matrix: IpercMatrix): string {
           { col: 18, value: row.controles.epp ? 'X' : '', style: STYLE.NUM_BOLD },
           { col: 19, value: row.medidaControlPropuesta, style: STYLE.CELL_LEFT },
           // Evaluacion Residual
-          { col: 20, value: row.evaluacionResidual.personasExpuestas, style: STYLE.NUM_NORMAL },
-          { col: 21, value: row.evaluacionResidual.procedimientos, style: STYLE.NUM_NORMAL },
-          { col: 22, value: row.evaluacionResidual.capacitacion, style: STYLE.NUM_NORMAL },
-          { col: 23, value: row.evaluacionResidual.exposicion, style: STYLE.NUM_NORMAL },
-          { col: 24, formula: `SUM(T${rNum}:W${rNum})`, value: residual.ip, style: STYLE.NUM_BOLD },
-          { col: 25, value: row.evaluacionResidual.severidad, style: STYLE.NUM_NORMAL },
-          { col: 26, formula: `X${rNum}*Y${rNum}`, value: residual.ir, style: STYLE.NUM_BOLD },
-          { col: 27, value: residual.level, style: riskStyleId(residual.level) },
+          { col: 20, value: hasResidual ? row.evaluacionResidual.personasExpuestas : undefined, style: STYLE.NUM_NORMAL },
+          { col: 21, value: hasResidual ? row.evaluacionResidual.procedimientos : undefined, style: STYLE.NUM_NORMAL },
+          { col: 22, value: hasResidual ? row.evaluacionResidual.capacitacion : undefined, style: STYLE.NUM_NORMAL },
+          { col: 23, value: hasResidual ? row.evaluacionResidual.exposicion : undefined, style: STYLE.NUM_NORMAL },
+          { col: 24, formula: `IF(COUNT(T${rNum}:W${rNum})=4,SUM(T${rNum}:W${rNum}),"")`, value: hasResidual ? residual.ip : undefined, style: STYLE.NUM_BOLD },
+          { col: 25, value: hasResidual ? row.evaluacionResidual.severidad : undefined, style: STYLE.NUM_NORMAL },
+          { col: 26, formula: `IF(AND(ISNUMBER(X${rNum}),ISNUMBER(Y${rNum})),X${rNum}*Y${rNum},"")`, value: hasResidual ? residual.ir : undefined, style: STYLE.NUM_BOLD },
+          { col: 27, formula: `IF(Z${rNum}="","",${riskLevelFormula(`Z${rNum}`)})`, value: hasResidual ? residual.level : undefined, style: hasResidual ? riskStyleId(residual.level) : STYLE.CELL_CENTER },
           // Responsable
           { col: 28, value: row.responsable || matrix.responsableGeneral, style: STYLE.CELL_LEFT },
         ],
@@ -566,6 +583,8 @@ function buildSheetXml(matrix: IpercMatrix): string {
 
   const mergesXml = merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('');
   const lastRow = Math.max(startDataRow, startDataRow + rows.length - 1);
+  const levels = ['Trivial', 'Tolerable', 'Moderado', 'Importante', 'Intolerable'];
+  const conditional = (column: string) => `<conditionalFormatting sqref="${column}12:${column}${lastRow}">${levels.map((level, index) => `<cfRule type="expression" dxfId="${index}" priority="${index + 1}"><formula>${column}12=&quot;${level}&quot;</formula></cfRule>`).join('')}</conditionalFormatting>`;
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -580,13 +599,48 @@ function buildSheetXml(matrix: IpercMatrix): string {
   <cols>${colsXml}</cols>
   <sheetData>${rowsXml.join('')}</sheetData>
   <mergeCells count="${merges.length}">${mergesXml}</mergeCells>
+  ${conditional('M')}${conditional('AA')}
   <pageMargins left="0.25" right="0.25" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
   <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 </worksheet>`;
 }
 
+function controlNames(value: IpercMatrix['rows'][number]['controles'] | undefined): string {
+  if (!value) return 'Sin registro';
+  const labels = [
+    value.eliminacion && 'Eliminación',
+    value.sustitucion && 'Sustitución',
+    value.ingenieria && 'Ingeniería',
+    value.administrativos && 'Administrativos',
+    value.epp && 'EPP',
+  ].filter(Boolean);
+  return labels.length ? labels.join(', ') : 'Ninguno registrado';
+}
+
+function buildTrackingSheetXml(matrix: IpercMatrix): string {
+  const headers = ['ID', 'Proceso', 'Actividad', 'Peligro', 'Riesgo', 'Consecuencia', 'Sustento actual', 'Controles existentes', 'Controles propuestos', 'Medida propuesta', 'Implementados', 'Verificados', 'Evidencia', 'Fecha verificación', 'Sustento residual', 'Estado residual'];
+  const rows = [
+    renderRow(1, [{ col: 1, value: 'ORIGEN DE DATOS', style: STYLE.EMPLOYER_LABEL }, { col: 2, value: matrix.origenDatos || 'Pendiente de identificar', style: STYLE.CELL_LEFT }]),
+    renderRow(2, [{ col: 1, value: 'VALIDACIÓN', style: STYLE.EMPLOYER_LABEL }, { col: 2, value: matrix.notaValidacion || 'Pendiente', style: STYLE.CELL_LEFT }]),
+    renderRow(3, [{ col: 1, value: 'APROBACIÓN', style: STYLE.EMPLOYER_LABEL }, { col: 2, value: matrix.aprobadoPor ? `${matrix.aprobadoPor} - ${matrix.fechaAprobacion || ''}` : 'Sin aprobación documentada', style: STYLE.CELL_LEFT }]),
+    renderRow(4, headers.map((value, index) => ({ col: index + 1, value, style: STYLE.GOLD_HEADER })), 42),
+  ];
+  matrix.rows.forEach((row, index) => {
+    const values = [row.id, row.proceso, row.actividad, row.peligro, row.riesgo, row.consecuencia || 'Pendiente', row.justificacionActual || 'Pendiente', row.controlesExistentes && Object.values(row.controlesExistentes).some(Boolean) ? controlNames(row.controlesExistentes) : 'Sin información verificada', controlNames(row.controles), row.medidaControlPropuesta, controlNames(row.controlesImplementados), controlNames(row.controlesVerificados), row.evidenciaControl || '', row.fechaVerificacion || '', row.justificacionResidual || '', row.residualEvaluado ? (row.residualVerificado ? 'Verificado' : 'Estimado') : 'Pendiente de reevaluación'];
+    rows.push(renderRow(index + 5, values.map((value, col) => ({ col: col + 1, value, style: STYLE.CELL_LEFT })), 72));
+  });
+  const last = Math.max(5, matrix.rows.length + 4);
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <dimension ref="A1:P${last}"/>
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  <cols>${headers.map((_, index) => `<col min="${index + 1}" max="${index + 1}" width="${index === 9 ? 45 : 25}" customWidth="1"/>`).join('')}</cols>
+  <sheetData>${rows.join('')}</sheetData>
+</worksheet>`;
+}
+
 /**
- * Generates a complete, styled .xlsx file (Base64 string) in the exact UNAJ SST-FT-003 IPERC format.
+ * Generates a styled .xlsx file based on the UNAJ SST-FT-003 IPERC layout.
  */
 export async function generateIpercExcelBase64(matrix: IpercMatrix): Promise<string> {
   const zip = new JSZip();
@@ -603,6 +657,7 @@ export async function generateIpercExcelBase64(matrix: IpercMatrix): Promise<str
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 </Types>`
   );
@@ -621,6 +676,7 @@ export async function generateIpercExcelBase64(matrix: IpercMatrix): Promise<str
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
     <sheet name="${xmlEscape(safeSheetName)}" sheetId="1" r:id="rId1"/>
+    <sheet name="Seguimiento" sheetId="2" r:id="rId3"/>
   </sheets>
 </workbook>`
   );
@@ -631,11 +687,13 @@ export async function generateIpercExcelBase64(matrix: IpercMatrix): Promise<str
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
 </Relationships>`
   );
 
   zip.file('xl/styles.xml', buildStylesXml());
   zip.file('xl/worksheets/sheet1.xml', buildSheetXml(matrix));
+  zip.file('xl/worksheets/sheet2.xml', buildTrackingSheetXml(matrix));
 
   return zip.generateAsync({ type: 'base64', compression: 'DEFLATE' });
 }

@@ -20,7 +20,6 @@ import { useAuth } from '../../context/AuthContext';
 import { getMatrixRiskSummary, useIperc, useMatrix } from '../../context/IpercContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { RiskLevel } from '../../types/iperc';
-import { buildExcelFilename } from '../../utils/excelGenerator';
 import { exportMatrixToExcel } from '../../utils/exportExcel';
 
 type DetailTab = 'matriz' | 'resumen' | 'excel';
@@ -38,7 +37,7 @@ export default function MatrixDetailScreen() {
   const insets = useSafeAreaInsets();
   const matrix = useMatrix(id);
   const { deleteRow, updateMatrix, deleteMatrix } = useIperc();
-  const { permissions } = useAuth();
+  const { permissions, user, canAccessMatrix } = useAuth();
   const { isCompact, horizontalPadding, contentMaxWidth } = useResponsive();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('matriz');
@@ -80,6 +79,9 @@ export default function MatrixDetailScreen() {
       </View>
     );
   }
+  if (!canAccessMatrix(matrix.id)) {
+    return <View style={[styles.root, { padding: 24 }]}><Text style={styles.infoText}>No tienes acceso a esta matriz.</Text></View>;
+  }
 
   const handleExport = async () => {
     try {
@@ -87,7 +89,7 @@ export default function MatrixDetailScreen() {
       const res = await exportMatrixToExcel(matrix);
       Alert.alert(
         'Excel UNAJ Generado',
-        `Se generó "${res.filename}" con el formato oficial ${matrix.codigoFormato} para ${matrix.areaNombre}.`
+        `Se generó "${res.filename}" con el formato ${matrix.codigoFormato} para ${matrix.areaNombre}. Revisa la hoja Seguimiento antes de usarlo institucionalmente.`
       );
     } catch (e) {
       Alert.alert('Error al exportar', String(e));
@@ -108,6 +110,13 @@ export default function MatrixDetailScreen() {
   };
 
   const handleStatusAction = () => {
+    const ready = matrix.rows.length > 0 && matrix.rows.every((row) =>
+      row.consecuencia?.trim() && row.justificacionActual?.trim() && !row.justificacionActual.startsWith('Puntaje precargado') && !row.justificacionActual.startsWith('A–D ilustrativos')
+    );
+    if (matrix.estado !== 'Aprobada' && !ready) {
+      Alert.alert('Evaluación pendiente', 'Antes de enviar o aprobar, completa consecuencia y sustento de puntajes en todos los registros.');
+      return;
+    }
     if (permissions.canApproveMatrix) {
       const nextStatus =
         matrix.estado === 'Borrador'
@@ -115,7 +124,15 @@ export default function MatrixDetailScreen() {
           : matrix.estado === 'En revisión'
           ? 'Aprobada'
           : 'Borrador';
-      updateMatrix(matrix.id, { estado: nextStatus });
+      if (nextStatus === 'Aprobada' && matrix.origenDatos !== 'Registro del evaluador') {
+        Alert.alert('Validación institucional pendiente', 'Los ejemplos no pueden figurar como aprobados. Registra una evaluación real con sustento antes de aprobarla.');
+        return;
+      }
+      updateMatrix(matrix.id, {
+        estado: nextStatus,
+        aprobadoPor: nextStatus === 'Aprobada' ? user?.nombre : undefined,
+        fechaAprobacion: nextStatus === 'Aprobada' ? new Date().toISOString() : undefined,
+      });
       return;
     }
     if (permissions.canSubmitReview && matrix.estado === 'Borrador') {
@@ -227,7 +244,7 @@ export default function MatrixDetailScreen() {
             <Text style={[styles.kpiNum, { color: COLORS.danger }]}>
               {summary.Importante + summary.Intolerable}
             </Text>
-            <Text style={styles.kpiLbl}>Críticos</Text>
+            <Text style={styles.kpiLbl}>Import./Intol.</Text>
           </View>
           <View style={[styles.kpiItem, isCompact && { flex: 0, width: '48%' }]}>
             <Text style={[styles.kpiNum, { color: '#CA8A04' }]}>{summary.Moderado}</Text>
@@ -288,7 +305,7 @@ export default function MatrixDetailScreen() {
                 <MaterialIcons name="playlist-add" size={38} color={COLORS.textMuted} />
                 <Text style={styles.emptyTitle}>No hay peligros en esta vista</Text>
                 <Text style={styles.emptySubtitle}>
-                  Usa el botón "+ Agregar Peligro" para registrar riesgos en esta área.
+                  Usa el botón &quot;+ Agregar Peligro&quot; para registrar riesgos en esta área.
                 </Text>
               </View>
             ) : (
@@ -321,22 +338,27 @@ export default function MatrixDetailScreen() {
                       <Text style={styles.infoLabel}>Riesgo:</Text>
                       <Text style={styles.infoText}>{row.riesgo}</Text>
                     </View>
+                    <View style={styles.infoBlock}>
+                      <Text style={styles.infoLabel}>Consecuencia:</Text>
+                      <Text style={styles.infoText}>{row.consecuencia || 'Consecuencia pendiente de registrar'}</Text>
+                    </View>
 
                     {/* Actual -> Residual Comparison */}
                     <View style={styles.riskCompare}>
                       <View style={styles.riskCol}>
-                        <Text style={styles.riskColTitle}>Actual</Text>
+                        <Text style={styles.riskColTitle}>{matrix.origenDatos === 'Registro del evaluador' ? 'Actual' : 'Actual referencial'}</Text>
                         <RiskBadge level={actual.level} score={actual.ir} compact />
                       </View>
                       <MaterialIcons name="arrow-forward" size={18} color={COLORS.textMuted} />
                       <View style={styles.riskCol}>
-                        <Text style={styles.riskColTitle}>Residual</Text>
-                        <RiskBadge level={residual.level} score={residual.ir} compact />
+                        <Text style={styles.riskColTitle}>{row.residualEvaluado ? `Residual ${row.residualVerificado ? 'verificado' : 'estimado'}` : 'Residual pendiente'}</Text>
+                        {row.residualEvaluado && <RiskBadge level={residual.level} score={residual.ir} compact />}
                       </View>
                     </View>
 
                     {/* Controls */}
                     <View style={styles.controlsBox}>
+                      <Text style={styles.infoLabel}>Controles propuestos:</Text>
                       <View style={styles.controlChips}>
                         {activeControls.map((c) => (
                           <View key={c} style={styles.ctrlPill}>
@@ -347,6 +369,9 @@ export default function MatrixDetailScreen() {
                       <Text style={styles.controlDesc} numberOfLines={3}>
                         {row.medidaControlPropuesta}
                       </Text>
+                      <Text style={styles.infoLabel}>Existentes: {Object.values(row.controlesExistentes ?? {}).some(Boolean) ? Object.values(row.controlesExistentes ?? {}).filter(Boolean).length : 'sin información verificada'} · Implementados: {Object.values(row.controlesImplementados ?? {}).filter(Boolean).length} · Verificados: {Object.values(row.controlesVerificados ?? {}).filter(Boolean).length}</Text>
+                      <Text style={styles.infoLabel}>Sustento actual: {row.justificacionActual || 'Pendiente'}</Text>
+                      {row.justificacionResidual ? <Text style={styles.infoLabel}>Cambio residual: {row.justificacionResidual}</Text> : null}
                     </View>
 
                     {/* Row Actions (role-aware) */}
@@ -392,6 +417,9 @@ export default function MatrixDetailScreen() {
             <InfoRow label="Departamento / E.P." value={matrix.departamento} />
             <InfoRow label="Área Evaluada" value={`${matrix.areaNombre} (${matrix.areaCodigo})`} />
             <InfoRow label="Responsable General" value={matrix.responsableGeneral} />
+            <InfoRow label="Origen de datos" value={matrix.origenDatos || 'Pendiente de identificar'} />
+            <InfoRow label="Validación" value={matrix.notaValidacion || 'Pendiente'} />
+            <InfoRow label="Aprobación" value={matrix.aprobadoPor ? `${matrix.aprobadoPor} · ${matrix.fechaAprobacion ?? ''}` : 'Sin aprobación documentada'} />
             <InfoRow label="Razón Social" value={matrix.empleador.razonSocial} />
             <InfoRow label="RUC" value={matrix.empleador.ruc} />
             <InfoRow label="Domicilio" value={matrix.empleador.domicilio} />
@@ -447,16 +475,6 @@ export default function MatrixDetailScreen() {
               </View>
             </View>
 
-            <Text style={styles.excelSpecTitle}>Estructura incluida en el archivo .xlsx:</Text>
-            <View style={styles.specList}>
-              <SpecItem text="Encabezado oficial UNAJ + Datos del Empleador Principal" />
-              <SpecItem text="28 columnas exactas (Identificación, Riesgo Actual, Controles, Riesgo Residual, Responsable)" />
-              <SpecItem text="Encabezados verticales rotados (90°) y celdas combinadas por Proceso y Actividad" />
-              <SpecItem text="Fórmulas Excel activas: IP = SUM(A:D) e IR = IP * IS" />
-              <SpecItem text="Colores oficiales por Nivel de Riesgo (Verde, Amarillo, Rojo)" />
-              <SpecItem text={`Archivo: ${buildExcelFilename(matrix)} (${matrix.rows.length} filas)`} />
-            </View>
-
             <TouchableOpacity
               style={styles.excelPrimaryBtn}
               onPress={handleExport}
@@ -498,17 +516,6 @@ function InfoRow({ label, value }: { label: string; value: string }) {
     <View style={styles.infoRow}>
       <Text style={styles.infoRowLabel}>{label}</Text>
       <Text style={styles.infoRowValue}>{value}</Text>
-    </View>
-  );
-}
-
-function SpecItem({ text }: { text: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-      <MaterialIcons name="check-circle" size={16} color={COLORS.success} style={{ marginTop: 2 }} />
-      <Text style={{ flex: 1, fontSize: 13, color: COLORS.textSecondary, lineHeight: 18 }}>
-        {text}
-      </Text>
     </View>
   );
 }
@@ -860,16 +867,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     textAlign: 'center',
-  },
-  excelSpecTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.text,
-    marginBottom: 10,
-  },
-  specList: {
-    gap: 8,
-    marginBottom: 18,
   },
   excelPrimaryBtn: {
     flexDirection: 'row',
