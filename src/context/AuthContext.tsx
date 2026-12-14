@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
         if (mounted && raw) {
-          setUser(JSON.parse(raw));
+          const saved = JSON.parse(raw) as Pick<AuthUser, 'id' | 'assignedMatrixIds'>;
+          const known = UNAJ_DEMO_USERS.find((entry) => entry.id === saved.id);
+          if (known) setUser({ ...known, assignedMatrixIds: saved.assignedMatrixIds ?? known.assignedMatrixIds });
         }
       } catch (e) {
         console.warn('Error restoring auth session:', e);
@@ -47,7 +49,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(next);
     try {
       if (next) {
-        await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(next));
+        await AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ id: next.id, assignedMatrixIds: next.assignedMatrixIds }));
       } else {
         await AsyncStorage.removeItem(AUTH_STORAGE_KEY);
       }

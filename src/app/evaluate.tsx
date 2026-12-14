@@ -19,6 +19,7 @@ import { ScoreSelector } from '../components/ScoreSelector';
 import { evaluateRisk, RM050_CRITERIA } from '../constants/rm050';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useIperc } from '../context/IpercContext';
+import { useAuth } from '../context/AuthContext';
 import { HAZARD_CATALOG } from '../data/seedMatrices';
 import { useResponsive } from '../hooks/useResponsive';
 import { ControlHierarchy, HazardType, RiskScore } from '../types/iperc';
@@ -41,6 +42,8 @@ const CONTROL_ITEMS: { key: keyof ControlHierarchy; label: string }[] = [
   { key: 'administrativos', label: 'Controles Administrativos' },
   { key: 'epp', label: 'EPP' },
 ];
+const EMPTY_CONTROLS: ControlHierarchy = { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: false, epp: false };
+const hasControl = (value: ControlHierarchy) => Object.values(value).some(Boolean);
 
 export default function EvaluateScreen() {
   const insets = useSafeAreaInsets();
@@ -51,11 +54,12 @@ export default function EvaluateScreen() {
     catalogId?: string;
   }>();
   const { matrices, addRow, updateRow } = useIperc();
+  const { permissions, canAccessMatrix } = useAuth();
 
   const initialMatrixId =
-    params.matrixId && matrices.some((m) => m.id === params.matrixId)
+    params.matrixId && canAccessMatrix(params.matrixId)
       ? params.matrixId
-      : matrices[0]?.id ?? '';
+      : matrices.find((m) => canAccessMatrix(m.id))?.id ?? '';
 
   const targetMatrix = matrices.find((m) => m.id === initialMatrixId);
   const existingRow = targetMatrix?.rows.find((r) => r.id === params.rowId);
@@ -75,36 +79,12 @@ export default function EvaluateScreen() {
   const [riesgo, setRiesgo] = useState(
     existingRow?.riesgo ?? catalogPreset?.riesgo ?? ''
   );
+  const [consecuencia, setConsecuencia] = useState(existingRow?.consecuencia ?? catalogPreset?.consecuencia ?? '');
+  const [justificacionActual, setJustificacionActual] = useState(existingRow?.justificacionActual ?? '');
 
   const [actualScore, setActualScore] = useState<RiskScore>(
     existingRow?.evaluacionActual ??
-      catalogPreset?.defaultActual ?? {
-        personasExpuestas: 1,
-        procedimientos: 2,
-        capacitacion: 2,
-        exposicion: 2,
-        severidad: 2,
-      }
-  );
-
-  const [controles, setControles] = useState<ControlHierarchy>(
-    existingRow?.controles ??
-      catalogPreset?.controlesSugeridos ?? {
-        eliminacion: false,
-        sustitucion: false,
-        ingenieria: false,
-        administrativos: true,
-        epp: true,
-      }
-  );
-
-  const [medidaControl, setMedidaControl] = useState(
-    existingRow?.medidaControlPropuesta ?? catalogPreset?.medidaSugerida ?? ''
-  );
-
-  const [residualScore, setResidualScore] = useState<RiskScore>(
-    existingRow?.evaluacionResidual ??
-      catalogPreset?.defaultResidual ?? {
+      {
         personasExpuestas: 1,
         procedimientos: 1,
         capacitacion: 1,
@@ -112,6 +92,29 @@ export default function EvaluateScreen() {
         severidad: 1,
       }
   );
+  const [selectedCriteria, setSelectedCriteria] = useState<Set<keyof RiskScore>>(new Set());
+  const [residualTouched, setResidualTouched] = useState(false);
+
+  const [controles, setControles] = useState<ControlHierarchy>(
+    existingRow?.controles ??
+      EMPTY_CONTROLS
+  );
+  const [controlesExistentes, setControlesExistentes] = useState<ControlHierarchy>(existingRow?.controlesExistentes ?? EMPTY_CONTROLS);
+  const [controlesImplementados, setControlesImplementados] = useState<ControlHierarchy>(existingRow?.controlesImplementados ?? EMPTY_CONTROLS);
+  const [controlesVerificados, setControlesVerificados] = useState<ControlHierarchy>(existingRow?.controlesVerificados ?? EMPTY_CONTROLS);
+
+  const [medidaControl, setMedidaControl] = useState(
+    existingRow?.medidaControlPropuesta ?? catalogPreset?.medidaSugerida ?? ''
+  );
+
+  const [residualScore, setResidualScore] = useState<RiskScore>(
+    existingRow?.evaluacionResidual ?? actualScore
+  );
+  const [justificacionResidual, setJustificacionResidual] = useState(existingRow?.justificacionResidual ?? '');
+  const [evidenciaControl, setEvidenciaControl] = useState(existingRow?.evidenciaControl ?? '');
+  const [fechaVerificacion, setFechaVerificacion] = useState(existingRow?.fechaVerificacion ?? '');
+  const [residualVerificado, setResidualVerificado] = useState(existingRow?.residualVerificado ?? false);
+  const [residualEvaluado, setResidualEvaluado] = useState(existingRow?.residualEvaluado ?? false);
 
   const [responsable, setResponsable] = useState(
     existingRow?.responsable ??
@@ -126,16 +129,77 @@ export default function EvaluateScreen() {
     setControles((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  const controlGroup = (label: string, values: ControlHierarchy, update: (next: ControlHierarchy) => void) => (
+    <>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.chipWrap}>
+        {CONTROL_ITEMS.map((item) => {
+          const active = values[item.key];
+          return (
+            <TouchableOpacity key={item.key} style={[styles.controlToggle, active && styles.controlToggleActive]} onPress={() => update({ ...values, [item.key]: !active })}>
+              <MaterialIcons name={active ? 'check-box' : 'check-box-outline-blank'} size={17} color={active ? COLORS.white : COLORS.textMuted} />
+              <Text style={[styles.controlToggleText, active && styles.controlToggleTextActive]}>{item.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </>
+  );
+
   const handleSave = async () => {
+    if (!permissions.canEditRows || !canAccessMatrix(selectedMatrixId)) {
+      Alert.alert('Sin permiso', 'No puedes editar esta matriz.');
+      return;
+    }
     if (!selectedMatrixId) {
       Alert.alert('Sin área', 'Primero debes crear un área UNAJ para guardar esta evaluación.');
       return;
     }
-    if (!actividad.trim() || !peligro.trim() || !riesgo.trim()) {
+    if (!actividad.trim() || !peligro.trim() || !riesgo.trim() || !consecuencia.trim()) {
       Alert.alert(
         'Campos incompletos',
-        'Completa Actividad, Peligro y Riesgo antes de guardar.'
+        'Completa Actividad, Peligro, Riesgo y Consecuencia antes de guardar.'
       );
+      return;
+    }
+    if (!justificacionActual.trim() || justificacionActual.startsWith('Puntaje precargado') || justificacionActual.startsWith('A–D ilustrativos')) {
+      Alert.alert('Falta sustento', 'Explica por qué elegiste los índices A, B, C, D y severidad actuales.');
+      return;
+    }
+    if (!existingRow && selectedCriteria.size !== RM050_CRITERIA.length) {
+      Alert.alert('Índices pendientes', 'Selecciona expresamente A, B, C, D y severidad para esta actividad.');
+      return;
+    }
+    if ((hasControl(controles) || actualEval.ir >= 9) && !medidaControl.trim()) {
+      Alert.alert('Medida pendiente', 'Describe las medidas de control propuestas.');
+      return;
+    }
+    if (JSON.stringify(residualScore) !== JSON.stringify(actualScore) && !justificacionResidual.trim()) {
+      Alert.alert('Falta sustento residual', 'Explica qué índice cambia y por qué.');
+      return;
+    }
+    if (residualEvaluado && (!justificacionResidual.trim() || !hasControl(controlesImplementados) || !evidenciaControl.trim())) {
+      Alert.alert('Reevaluación pendiente', 'Documenta la medida implementada, evidencia y justificación de los índices residuales.');
+      return;
+    }
+    if (residualScore.severidad < actualScore.severidad && !justificacionResidual.trim()) {
+      Alert.alert('Severidad sin sustento', 'Justifica técnicamente cualquier cambio de severidad.');
+      return;
+    }
+    if (CONTROL_ITEMS.some((item) => controlesVerificados[item.key] && !controlesImplementados[item.key])) {
+      Alert.alert('Control pendiente', 'Un control debe estar implementado antes de marcarse como verificado.');
+      return;
+    }
+    if (hasControl(controlesVerificados) && (!residualEvaluado || !evidenciaControl.trim() || !fechaVerificacion.trim())) {
+      Alert.alert('Verificación incompleta', 'Una medida verificada requiere evidencia, fecha y reevaluación residual.');
+      return;
+    }
+    if ((hasControl(controlesExistentes) || hasControl(controlesImplementados)) && !evidenciaControl.trim()) {
+      Alert.alert('Falta evidencia', 'Describe qué observación o registro sustenta los controles existentes o implementados.');
+      return;
+    }
+    if (residualVerificado && (!residualEvaluado || !hasControl(controlesVerificados) || !evidenciaControl.trim() || !fechaVerificacion.trim())) {
+      Alert.alert('Verificación incompleta', 'Indica controles verificados, evidencia y fecha antes de confirmar el riesgo residual.');
       return;
     }
 
@@ -145,11 +209,20 @@ export default function EvaluateScreen() {
       peligro: peligro.trim(),
       tipoPeligro,
       riesgo: riesgo.trim(),
+      consecuencia: consecuencia.trim(),
       evaluacionActual: actualScore,
+      justificacionActual: justificacionActual.trim(),
       controles,
-      medidaControlPropuesta:
-        medidaControl.trim() || 'Aplicar controles administrativos y uso de EPPs.',
+      controlesExistentes,
+      controlesImplementados,
+      controlesVerificados,
+      medidaControlPropuesta: medidaControl.trim(),
       evaluacionResidual: residualScore,
+      residualEvaluado,
+      justificacionResidual: justificacionResidual.trim(),
+      evidenciaControl: evidenciaControl.trim(),
+      fechaVerificacion: fechaVerificacion.trim(),
+      residualVerificado,
       responsable: responsable.trim() || 'Responsable de Área',
     };
 
@@ -195,7 +268,7 @@ export default function EvaluateScreen() {
         <View style={styles.liveBanner}>
           <View style={styles.liveCol}>
             <Text style={styles.liveLabel}>ACTUAL (IP {actualEval.ip} × IS {actualScore.severidad})</Text>
-            <RiskBadge level={actualEval.level} score={actualEval.ir} compact />
+            {(existingRow || selectedCriteria.size === RM050_CRITERIA.length) && <RiskBadge level={actualEval.level} score={actualEval.ir} compact />}
           </View>
           <MaterialIcons name="arrow-forward" size={18} color="#DBEAFE" />
           <View style={styles.liveCol}>
@@ -227,7 +300,7 @@ export default function EvaluateScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ gap: 8, paddingTop: 4 }}
             >
-              {matrices.map((m) => {
+              {matrices.filter((m) => canAccessMatrix(m.id)).map((m) => {
                 const active = m.id === selectedMatrixId;
                 return (
                   <TouchableOpacity
@@ -298,7 +371,7 @@ export default function EvaluateScreen() {
             onChangeText={setPeligro}
           />
 
-          <Text style={styles.label}>Riesgo y Consecuencias *</Text>
+          <Text style={styles.label}>Riesgo: evento o exposición *</Text>
           <TextInput
             style={[styles.input, styles.multiline]}
             multiline
@@ -307,6 +380,8 @@ export default function EvaluateScreen() {
             value={riesgo}
             onChangeText={setRiesgo}
           />
+          <Text style={styles.label}>Consecuencia: daño posible *</Text>
+          <TextInput style={[styles.input, styles.multiline]} multiline placeholder="Ej. quemadura, fractura o irritación" placeholderTextColor={COLORS.textMuted} value={consecuencia} onChangeText={setConsecuencia} />
         </View>
 
         {/* Section 2: Evaluación de Riesgo Actual */}
@@ -320,19 +395,25 @@ export default function EvaluateScreen() {
               key={`act-${crit.key}`}
               code={crit.code}
               title={crit.title}
-              value={actualScore[crit.key]}
+              value={existingRow || selectedCriteria.has(crit.key) ? actualScore[crit.key] : undefined}
               options={crit.options}
-              onChange={(val) =>
-                setActualScore((prev) => ({ ...prev, [crit.key]: val }))
-              }
+              onChange={(val) => {
+                setActualScore((prev) => ({ ...prev, [crit.key]: val }));
+                setSelectedCriteria((prev) => new Set(prev).add(crit.key));
+                if (!residualTouched) setResidualScore((prev) => ({ ...prev, [crit.key]: val }));
+              }}
             />
           ))}
+          <Text style={styles.label}>{!existingRow && selectedCriteria.size !== RM050_CRITERIA.length ? 'Pendiente de evaluación: selecciona A, B, C, D e IS.' : targetMatrix?.origenDatos && targetMatrix.origenDatos !== 'Registro del evaluador' ? 'Riesgo actual referencial: A–D ilustrativos y S orientativa; pendiente de validación.' : 'Riesgo actual evaluado por el responsable.'}</Text>
+          <Text style={styles.label}>Sustento de A, B, C, D y severidad *</Text>
+          <TextInput style={[styles.input, styles.multilineLarge]} multiline placeholder="Indica personas expuestas, procedimiento, capacitación, frecuencia y daño posible. Si falta evidencia, verifica antes de guardar." placeholderTextColor={COLORS.textMuted} value={justificacionActual} onChangeText={setJustificacionActual} />
         </View>
 
         {/* Section 3: Medidas de Control */}
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>3. Jerarquía y Medidas de Control</Text>
-          <Text style={styles.label}>Selecciona los controles aplicados (marcará "X" en Excel)</Text>
+          {controlGroup('Controles existentes comprobados', controlesExistentes, setControlesExistentes)}
+          <Text style={styles.label}>Controles propuestos (se marcarán en Excel)</Text>
           <View style={styles.chipWrap}>
             {CONTROL_ITEMS.map((item) => {
               const active = controles[item.key];
@@ -369,26 +450,42 @@ export default function EvaluateScreen() {
             value={medidaControl}
             onChangeText={setMedidaControl}
           />
+          {controlGroup('Controles implementados', controlesImplementados, setControlesImplementados)}
+          {controlGroup('Controles verificados', controlesVerificados, setControlesVerificados)}
+          <Text style={styles.label}>Evidencia de implementación o verificación</Text>
+          <TextInput style={[styles.input, styles.multiline]} multiline placeholder="Ej. registro de mantenimiento, inspección o capacitación (si existe)" placeholderTextColor={COLORS.textMuted} value={evidenciaControl} onChangeText={setEvidenciaControl} />
+          <Text style={styles.label}>Fecha de verificación</Text>
+          <TextInput style={styles.input} placeholder="DD/MM/AAAA" placeholderTextColor={COLORS.textMuted} value={fechaVerificacion} onChangeText={setFechaVerificacion} />
         </View>
 
         {/* Section 4: Evaluación de Riesgo Residual */}
         <View style={styles.card}>
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>4. Evaluación de Riesgo Residual</Text>
-            <RiskBadge level={residualEval.level} score={residualEval.ir} compact />
+            {residualEvaluado && <RiskBadge level={residualEval.level} score={residualEval.ir} compact />}
           </View>
           {RM050_CRITERIA.map((crit) => (
             <ScoreSelector
               key={`res-${crit.key}`}
               code={crit.code}
               title={crit.title}
-              value={residualScore[crit.key]}
+              value={residualEvaluado ? residualScore[crit.key] : undefined}
               options={crit.options}
-              onChange={(val) =>
-                setResidualScore((prev) => ({ ...prev, [crit.key]: val }))
-              }
+              onChange={(val) => {
+                setResidualTouched(true);
+                setResidualScore((prev) => ({ ...prev, [crit.key]: val }));
+                setResidualEvaluado(true);
+              }}
             />
           ))}
+          <Text style={styles.label}>Justificación de cualquier cambio residual</Text>
+          <TextInput style={[styles.input, styles.multilineLarge]} multiline placeholder="Explica qué índice cambia y por qué. Sin verificación, el resultado es solo estimado." placeholderTextColor={COLORS.textMuted} value={justificacionResidual} onChangeText={setJustificacionResidual} />
+          <Text style={styles.label}>{residualEvaluado ? 'Residual estimado: requiere sustento de medida implementada y evidencia para guardar.' : 'Pendiente de reevaluación: el respaldo interno no representa un residual calculado.'}</Text>
+          <TouchableOpacity style={[styles.controlToggle, residualVerificado && styles.controlToggleActive]} onPress={() => setResidualVerificado((value) => !value)}>
+            <MaterialIcons name={residualVerificado ? 'check-box' : 'check-box-outline-blank'} size={17} color={residualVerificado ? COLORS.white : COLORS.textMuted} />
+            <Text style={[styles.controlToggleText, residualVerificado && styles.controlToggleTextActive]}>Confirmar residual verificado</Text>
+          </TouchableOpacity>
+          <Text style={styles.label}>{residualVerificado ? 'Se requiere control verificado, evidencia y fecha.' : 'Resultado estimado; no se contará como mitigado.'}</Text>
         </View>
 
         {/* Section 5: Responsable */}

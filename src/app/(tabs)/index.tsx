@@ -62,7 +62,7 @@ export default function HomeScreen() {
         if (actual.level === 'Importante' || actual.level === 'Intolerable') {
           criticalCount++;
         }
-        if (residual.ir < actual.ir) {
+        if (r.residualEvaluado && r.residualVerificado && residual.ir < actual.ir) {
           residualReducedCount++;
         }
       }
@@ -148,21 +148,27 @@ export default function HomeScreen() {
             <Text style={[styles.kpiValue, { color: COLORS.text }]}>
               {visibleStats.totalRows}
             </Text>
-            <Text style={styles.kpiLabel}>Peligros</Text>
+            <Text style={styles.kpiLabel}>Registros</Text>
           </View>
           <View style={[styles.kpiCard, isCompact && styles.kpiCardCompact]}>
             <Text style={[styles.kpiValue, { color: COLORS.danger }]}>
               {visibleStats.criticalCount}
             </Text>
-            <Text style={styles.kpiLabel}>Críticos</Text>
+            <Text style={styles.kpiLabel}>Import./Intol.</Text>
           </View>
           <View style={[styles.kpiCard, isCompact && styles.kpiCardCompact]}>
             <Text style={[styles.kpiValue, { color: COLORS.success }]}>
               {visibleStats.residualReducedCount}
             </Text>
-            <Text style={styles.kpiLabel}>Mitigados</Text>
+            <Text style={styles.kpiLabel}>Reducción verificada</Text>
           </View>
         </View>
+
+        {visibleMatrices.some((matrix) => matrix.origenDatos && matrix.origenDatos !== 'Registro del evaluador') && (
+          <Text style={{ color: COLORS.textMuted, fontSize: 12, marginTop: 8 }}>
+            Los indicadores incluyen ejemplos pendientes de validación. Una reducción cuenta solo cuando se verificó.
+          </Text>
+        )}
 
         {/* Quick Actions */}
         {(permissions.canCreateArea || permissions.canEditRows) && (
@@ -266,7 +272,7 @@ export default function HomeScreen() {
                     <View style={[styles.metaChip, { backgroundColor: COLORS.dangerSoft }]}>
                       <MaterialIcons name="priority-high" size={13} color={COLORS.danger} />
                       <Text style={[styles.metaChipText, { color: COLORS.danger }]}>
-                        {highCount} {highCount === 1 ? 'crítico' : 'críticos'}
+                        {highCount} prioritarios
                       </Text>
                     </View>
                   )}

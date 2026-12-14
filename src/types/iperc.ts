@@ -26,6 +26,7 @@ export type AreaCategory =
   | 'Otro';
 
 export type MatrixStatus = 'Borrador' | 'En revisión' | 'Aprobada';
+export type DataOrigin = 'Documento UNAJ por cotejar' | 'Escenario didáctico' | 'Registro del evaluador';
 
 export type UserRole = 'admin' | 'evaluador' | 'visor';
 
@@ -76,10 +77,20 @@ export interface IpercRow {
   peligro: string;
   tipoPeligro: HazardType;
   riesgo: string;
+  consecuencia?: string;
   evaluacionActual: RiskScore;
-  controles: ControlHierarchy;
+  controles: ControlHierarchy; // propuestas; se conserva el nombre para datos anteriores
+  controlesExistentes?: ControlHierarchy;
+  controlesImplementados?: ControlHierarchy;
+  controlesVerificados?: ControlHierarchy;
   medidaControlPropuesta: string;
   evaluacionResidual: RiskScore;
+  residualEvaluado?: boolean;
+  residualVerificado?: boolean;
+  justificacionActual?: string;
+  justificacionResidual?: string;
+  evidenciaControl?: string;
+  fechaVerificacion?: string;
   responsable: string;
 }
 
@@ -102,6 +113,10 @@ export interface IpercMatrix {
   areaCodigo: string;
   areaTipo: AreaCategory;
   estado: MatrixStatus;
+  origenDatos?: DataOrigin;
+  notaValidacion?: string;
+  aprobadoPor?: string;
+  fechaAprobacion?: string;
   empleador: EmployerInfo;
   responsableGeneral: string;
   rows: IpercRow[];
@@ -122,8 +137,7 @@ export interface HazardCatalogItem {
   tipoPeligro: HazardType;
   peligro: string;
   riesgo: string;
+  consecuencia?: string;
   medidaSugerida: string;
   controlesSugeridos: ControlHierarchy;
-  defaultActual: RiskScore;
-  defaultResidual: RiskScore;
 }

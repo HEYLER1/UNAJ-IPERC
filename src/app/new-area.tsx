@@ -43,7 +43,7 @@ export default function NewAreaScreen() {
   const insets = useSafeAreaInsets();
   const { horizontalPadding, formMaxWidth } = useResponsive();
   const { profile, createMatrix } = useIperc();
-  const { grantMatrixAccess } = useAuth();
+  const { grantMatrixAccess, permissions } = useAuth();
 
   const [areaNombre, setAreaNombre] = useState('');
   const [areaCodigo, setAreaCodigo] = useState('');
@@ -61,6 +61,10 @@ export default function NewAreaScreen() {
   );
 
   const handleCreate = async () => {
+    if (!permissions.canCreateArea) {
+      Alert.alert('Sin permiso', 'No puedes crear áreas con este rol.');
+      return;
+    }
     if (!areaNombre.trim()) {
       Alert.alert('Campo requerido', 'Ingresa el nombre del área o laboratorio a evaluar.');
       return;
@@ -77,6 +81,8 @@ export default function NewAreaScreen() {
       areaCodigo: areaCodigo.trim().toUpperCase(),
       areaTipo,
       estado: 'Borrador',
+      origenDatos: 'Registro del evaluador',
+      notaValidacion: 'Pendiente de validación por el responsable SST.',
       empleador: profile.empleadorDefault,
       responsableGeneral: responsableGeneral.trim() || profile.nombre,
       rows: [],

@@ -4,6 +4,7 @@ import {
   HazardCatalogItem,
   IpercMatrix,
 } from '../types/iperc';
+import { reviewSeedRow } from './reviewedRows';
 
 export const UNAJ_EMPLOYER_DEFAULT: EmployerInfo = {
   razonSocial: 'Universidad Nacional de Juliaca',
@@ -21,7 +22,7 @@ export const DEFAULT_PROFILE: EvaluatorProfile = {
   empleadorDefault: UNAJ_EMPLOYER_DEFAULT,
 };
 
-export const SEED_MATRICES: IpercMatrix[] = [
+export const BASE_SEED_MATRICES: IpercMatrix[] = [
   {
     id: 'mat-quimica-sl01la08',
     codigoFormato: 'SST-FT-003',
@@ -678,7 +679,22 @@ export const SEED_MATRICES: IpercMatrix[] = [
   },
 ];
 
-export const HAZARD_CATALOG: HazardCatalogItem[] = [
+export const SEED_MATRICES: IpercMatrix[] = BASE_SEED_MATRICES.map((matrix) => ({
+  ...matrix,
+  codigoProtocolo: matrix.areaTipo === 'Comedor' || matrix.areaTipo === 'Gimnasio' ? `DEMO-${matrix.areaCodigo}` : matrix.codigoProtocolo,
+  numeroRegistro: matrix.areaTipo === 'Comedor' || matrix.areaTipo === 'Gimnasio' ? '' : matrix.numeroRegistro,
+  responsableGeneral: matrix.areaTipo === 'Comedor' || matrix.areaTipo === 'Gimnasio' ? 'Responsable del área y SST (roles propuestos; por confirmar)' : matrix.responsableGeneral,
+  estado: 'Borrador',
+  origenDatos: matrix.areaTipo === 'Comedor' || matrix.areaTipo === 'Gimnasio'
+    ? 'Escenario didáctico'
+    : 'Documento UNAJ por cotejar',
+  notaValidacion: matrix.areaTipo === 'Comedor' || matrix.areaTipo === 'Gimnasio'
+    ? 'Escenario didáctico. A–D ilustrativos y S orientativa; instalaciones, responsables y puntuaciones pendientes de validar. Sin inspección ni aprobación institucional.'
+    : 'Ejemplos revisados desde una referencia por cotejar. A–D ilustrativos y S orientativa; no son transcripción oficial exacta ni aprobación institucional.',
+  rows: matrix.rows.map(reviewSeedRow),
+}));
+
+const BASE_HAZARD_CATALOG: HazardCatalogItem[] = [
   {
     id: 'cat-loc-1',
     tipoPeligro: 'Locativo',
@@ -686,8 +702,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Tropiezos, resbalones, caídas a mismo nivel',
     medidaSugerida: 'a. Transitar por áreas delimitadas y zonas libres de obstáculos, usar deténgase y piense, mantener orden y limpieza.',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: true, epp: true },
-    defaultActual: { personasExpuestas: 1, procedimientos: 2, capacitacion: 2, exposicion: 2, severidad: 1 },
-    defaultResidual: { personasExpuestas: 1, procedimientos: 1, capacitacion: 1, exposicion: 1, severidad: 1 },
   },
   {
     id: 'cat-qui-1',
@@ -696,8 +710,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Inhalación o exposición a sustancias químicas, derrame, salpicaduras, contacto con soluciones ácidas',
     medidaSugerida: 'a. Uso de campana extractora, Capacitación en manejo de sustancias químicas (hojas MSDS), kit de respuesta ante emergencias, EPPs (mandil, guantes Nitrilo, lentes).',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true },
-    defaultActual: { personasExpuestas: 1, procedimientos: 2, capacitacion: 1, exposicion: 3, severidad: 3 },
-    defaultResidual: { personasExpuestas: 1, procedimientos: 1, capacitacion: 1, exposicion: 2, severidad: 3 },
   },
   {
     id: 'cat-ele-1',
@@ -706,8 +718,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Contacto eléctrico directo o indirecto, cortocircuito, descarga estática',
     medidaSugerida: 'a. Puesta a tierra, cables entubados, verificación previa con equipo desenergizado, check list de equipo y mantenimiento periódico.',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true },
-    defaultActual: { personasExpuestas: 2, procedimientos: 2, capacitacion: 2, exposicion: 2, severidad: 2 },
-    defaultResidual: { personasExpuestas: 2, procedimientos: 1, capacitacion: 1, exposicion: 1, severidad: 2 },
   },
   {
     id: 'cat-erg-1',
@@ -716,8 +726,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Sobreesfuerzos, lesiones musculoesqueléticas, fatiga postural',
     medidaSugerida: 'a. No cargar más de 25kg o hacerlo entre 2 personas, mantener posiciones ergonómicas, pausas activas, capacitación en ergonomía.',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: true, epp: false },
-    defaultActual: { personasExpuestas: 2, procedimientos: 2, capacitacion: 2, exposicion: 2, severidad: 1 },
-    defaultResidual: { personasExpuestas: 2, procedimientos: 1, capacitacion: 1, exposicion: 1, severidad: 1 },
   },
   {
     id: 'cat-mec-1',
@@ -726,8 +734,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Golpes, cortes, laceraciones',
     medidaSugerida: 'a. Capacitación en buenas prácticas de laboratorio, uso de deténgase y piense, uso de EPPs adecuados (mandil, guantes).',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: true, epp: true },
-    defaultActual: { personasExpuestas: 1, procedimientos: 2, capacitacion: 1, exposicion: 3, severidad: 2 },
-    defaultResidual: { personasExpuestas: 1, procedimientos: 1, capacitacion: 1, exposicion: 2, severidad: 2 },
   },
   {
     id: 'cat-fis-1',
@@ -736,8 +742,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Quemaduras térmicas, fatiga visual, cefaleas, estrés térmico',
     medidaSugerida: 'a. Respetar señales de advertencia, mejorar ventilación/iluminación, pausas activas, uso de guantes térmicos/badana según corresponda.',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true },
-    defaultActual: { personasExpuestas: 2, procedimientos: 2, capacitacion: 1, exposicion: 2, severidad: 2 },
-    defaultResidual: { personasExpuestas: 2, procedimientos: 1, capacitacion: 1, exposicion: 1, severidad: 1 },
   },
   {
     id: 'cat-bio-1',
@@ -746,8 +750,6 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Infecciones, alergias, contagio por contacto o aerosoles',
     medidaSugerida: 'a. Protocolo de bioseguridad, desinfección de superficies, segregación en bolsas rojas, EPPs (mascarilla, guantes, mandil).',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true },
-    defaultActual: { personasExpuestas: 1, procedimientos: 2, capacitacion: 2, exposicion: 2, severidad: 3 },
-    defaultResidual: { personasExpuestas: 1, procedimientos: 1, capacitacion: 1, exposicion: 1, severidad: 2 },
   },
   {
     id: 'cat-psi-1',
@@ -756,7 +758,33 @@ export const HAZARD_CATALOG: HazardCatalogItem[] = [
     riesgo: 'Estrés laboral, fatiga mental, agotamiento',
     medidaSugerida: 'a. Planificación de actividades, pausas activas programadas, distribución equitativa de carga laboral.',
     controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: true, epp: false },
-    defaultActual: { personasExpuestas: 2, procedimientos: 2, capacitacion: 2, exposicion: 2, severidad: 1 },
-    defaultResidual: { personasExpuestas: 2, procedimientos: 1, capacitacion: 1, exposicion: 1, severidad: 1 },
   },
 ];
+
+const CATALOG_REVIEW: Record<string, Pick<HazardCatalogItem, 'peligro' | 'riesgo' | 'consecuencia' | 'medidaSugerida' | 'controlesSugeridos'>> = {
+  'cat-loc-1': { peligro: 'Piso resbaladizo o con obstáculos', riesgo: 'Resbalón o tropiezo al transitar', consecuencia: 'Contusión, esguince o fractura', medidaSugerida: 'Retirar obstáculos, secar derrames y mantener rutas despejadas.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: true, epp: false } },
+  'cat-qui-1': { peligro: 'Reactivo químico peligroso', riesgo: 'Inhalación, contacto o salpicadura durante su uso', consecuencia: 'Irritación, quemadura química o intoxicación', medidaSugerida: 'Evaluar sustitución, consultar la hoja de seguridad, usar extracción y EPP compatibles con el reactivo.', controlesSugeridos: { eliminacion: false, sustitucion: true, ingenieria: true, administrativos: true, epp: true } },
+  'cat-ele-1': { peligro: 'Cable o tomacorriente deteriorado', riesgo: 'Contacto eléctrico directo o indirecto', consecuencia: 'Quemadura eléctrica o electrocución', medidaSugerida: 'Retirar de servicio y solicitar reparación y verificación por personal autorizado.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: false } },
+  'cat-erg-1': { peligro: 'Carga manual o puesto de trabajo inadecuado', riesgo: 'Sobreesfuerzo o postura forzada', consecuencia: 'Dolor o lesión musculoesquelética', medidaSugerida: 'Evaluar peso, frecuencia y postura; usar ayudas mecánicas o ajustar el puesto según corresponda.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: false } },
+  'cat-mec-1': { peligro: 'Herramienta o borde cortante', riesgo: 'Corte durante la manipulación', consecuencia: 'Herida o laceración', medidaSugerida: 'Retirar herramientas dañadas, usar guardas y protección de manos compatible con la tarea.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true } },
+  'cat-fis-1': { peligro: 'Superficie caliente', riesgo: 'Contacto con la superficie durante la operación', consecuencia: 'Quemadura térmica', medidaSugerida: 'Aislar o señalizar la superficie, permitir enfriamiento y usar protección térmica apropiada.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true } },
+  'cat-bio-1': { peligro: 'Superficie o muestra potencialmente contaminada', riesgo: 'Contacto o inhalación de agentes biológicos', consecuencia: 'Infección o enfermedad', medidaSugerida: 'Aplicar bioseguridad según el agente y la tarea, higiene de manos, contención y EPP apropiado.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: true, administrativos: true, epp: true } },
+  'cat-psi-1': { peligro: 'Carga de trabajo y presión de tiempo', riesgo: 'Sobrecarga sostenida del personal', consecuencia: 'Estrés o fatiga mental', medidaSugerida: 'Revisar distribución de tareas, pausas y dotación según la demanda real.', controlesSugeridos: { eliminacion: false, sustitucion: false, ingenieria: false, administrativos: true, epp: false } },
+};
+
+const FINAL_CATALOG_REVIEW: Record<string, Pick<HazardCatalogItem, 'peligro' | 'riesgo' | 'consecuencia' | 'medidaSugerida' | 'controlesSugeridos'>> = {
+  "cat-loc-1": { peligro: "Piso mojado", riesgo: "Resbalón y caída al mismo nivel", consecuencia: "Esguince o fractura menor con incapacidad temporal", medidaSugerida: "E: retirar derrame; ING: mejorar superficie si procede; ADM: señalizar y verificar; EPP: calzado según tarea.", controlesSugeridos: {"eliminacion":true,"sustitucion":false,"ingenieria":true,"administrativos":true,"epp":true} },
+  "cat-qui-1": { peligro: "Reactivo corrosivo o tóxico identificado por FDS", riesgo: "Contacto o inhalación según vía de exposición", consecuencia: "Quemadura o intoxicación según sustancia", medidaSugerida: "SUST: valorar alternativa menos peligrosa si es viable; ING: extracción compatible; ADM: consultar FDS y procedimiento; EPP: protección compatible.", controlesSugeridos: {"eliminacion":false,"sustitucion":true,"ingenieria":true,"administrativos":true,"epp":true} },
+  "cat-ele-1": { peligro: "Conductor energizado accesible por aislamiento defectuoso", riesgo: "Contacto eléctrico", consecuencia: "Lesión grave o muerte por descarga", medidaSugerida: "ING: reparar o aislar y verificar protección; ADM: retirar de servicio y encargar a personal competente.", controlesSugeridos: {"eliminacion":false,"sustitucion":false,"ingenieria":true,"administrativos":true,"epp":false} },
+  "cat-erg-1": { peligro: "Manipulación manual de carga con esfuerzo excesivo", riesgo: "Sobreesfuerzo durante traslado", consecuencia: "Lesión musculoesquelética con incapacidad temporal", medidaSugerida: "ING: ayuda mecánica; ADM: evaluar carga, postura y técnica.", controlesSugeridos: {"eliminacion":false,"sustitucion":false,"ingenieria":true,"administrativos":true,"epp":false} },
+  "cat-mec-1": { peligro: "Borde o herramienta cortante", riesgo: "Contacto con filo", consecuencia: "Herida o laceración", medidaSugerida: "E: retirar material roto; ING: guardas si corresponden; ADM: instrucción; EPP: protección compatible.", controlesSugeridos: {"eliminacion":true,"sustitucion":false,"ingenieria":true,"administrativos":true,"epp":true} },
+  "cat-fis-1": { peligro: "Superficie caliente", riesgo: "Contacto térmico", consecuencia: "Quemadura", medidaSugerida: "ING: aislamiento o barrera; ADM: enfriar y señalizar; EPP: protección térmica compatible.", controlesSugeridos: {"eliminacion":false,"sustitucion":false,"ingenieria":true,"administrativos":true,"epp":true} },
+  "cat-bio-1": { peligro: "Superficie contaminada con microorganismos", riesgo: "Contacto con agente biológico", consecuencia: "Infección según agente y exposición", medidaSugerida: "ING: contención si procede; ADM: higiene, desinfección y procedimiento según agente; EPP: protección compatible.", controlesSugeridos: {"eliminacion":false,"sustitucion":false,"ingenieria":true,"administrativos":true,"epp":true} },
+  "cat-psi-1": { peligro: "Presión de tiempo y carga de trabajo excesiva", riesgo: "Sobrecarga sostenida de trabajo", consecuencia: "Estrés y fatiga mental", medidaSugerida: "ADM: ajustar dotación, tareas y descansos tras evaluación.", controlesSugeridos: {"eliminacion":false,"sustitucion":false,"ingenieria":false,"administrativos":true,"epp":false} },
+};
+
+export const HAZARD_CATALOG: HazardCatalogItem[] = BASE_HAZARD_CATALOG.map((item) => ({
+  ...item,
+  ...CATALOG_REVIEW[item.id],
+  ...FINAL_CATALOG_REVIEW[item.id],
+}));

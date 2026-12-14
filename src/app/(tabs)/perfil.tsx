@@ -56,7 +56,7 @@ export default function PerfilScreen() {
   const handleReset = () => {
     Alert.alert(
       'Restaurar matrices de ejemplo',
-      'Esto restaurará las matrices base de Laboratorio de Química II (SL01LA08) y Laboratorio de Cómputo (SL01LA03).',
+      'Esto reemplazará los datos locales por los cuatro ejemplos revisados: Química II, Cómputo, Comedor y Gimnasio.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -64,7 +64,7 @@ export default function PerfilScreen() {
           style: 'destructive',
           onPress: async () => {
             await resetDemoData();
-            Alert.alert('Listo', 'Se restauraron las matrices institucionales UNAJ.');
+            Alert.alert('Listo', 'Se restauraron los ejemplos IPERC. Sus puntajes requieren validación.');
           },
         },
       ]
@@ -213,7 +213,7 @@ export default function PerfilScreen() {
           )}
         </View>
 
-        {permissions.canEditInstitution && (
+        {permissions.canDeleteArea && (
           <TouchableOpacity style={styles.dangerBtn} onPress={handleReset}>
             <MaterialIcons name="restart-alt" size={18} color={COLORS.danger} />
             <Text style={styles.dangerBtnText}>Restaurar matrices de ejemplo UNAJ</Text>

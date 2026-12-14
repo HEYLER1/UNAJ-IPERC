@@ -87,6 +87,10 @@ export default function CatalogScreen() {
               <Text style={styles.bold}>Riesgo: </Text>
               {item.riesgo}
             </Text>
+            <Text style={styles.riesgoText}>
+              <Text style={styles.bold}>Consecuencia posible: </Text>
+              {item.consecuencia}
+            </Text>
             <Text style={styles.controlText}>
               <Text style={styles.bold}>Control sugerido: </Text>
               {item.medidaSugerida}
