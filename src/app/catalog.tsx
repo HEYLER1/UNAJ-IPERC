@@ -15,10 +15,12 @@ import { HazardTypeChip } from '../components/RiskBadge';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { HAZARD_CATALOG } from '../data/seedMatrices';
+import { useResponsive } from '../hooks/useResponsive';
 
 export default function CatalogScreen() {
   const insets = useSafeAreaInsets();
   const { permissions } = useAuth();
+  const { horizontalPadding, contentMaxWidth } = useResponsive();
   const [query, setQuery] = useState('');
 
   const items = useMemo(() => {
@@ -54,7 +56,13 @@ export default function CatalogScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 30 },
+          {
+            paddingBottom: insets.bottom + 30,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >

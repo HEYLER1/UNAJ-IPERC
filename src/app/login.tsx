@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { ROLE_META, UNAJ_DEMO_USERS } from '../data/users';
+import { useResponsive } from '../hooks/useResponsive';
 
 const SAFEUNAJ_LOGO = require('../../assets/safeunaj-logo.png');
 
@@ -26,12 +27,14 @@ const USER_AREA_TAG: Record<string, string> = {
   'usr-eval-quimica': 'SL01LA08',
   'usr-eval-computo': 'SL01LA03',
   'usr-eval-comedor': 'DBU-COM01',
+  'usr-eval-gimnasio': 'DBU-GYM01',
   'usr-visor-comite': 'SOLO LECTURA',
 };
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login, loginAsUser } = useAuth();
+  const { isCompact, isLandscape, formMaxWidth, horizontalPadding } = useResponsive();
 
   const [correo, setCorreo] = useState('sst@unaj.edu.pe');
   const [password, setPassword] = useState('unaj2026');
@@ -79,7 +82,12 @@ export default function LoginScreen() {
           <View style={styles.glowOrbTop} />
           <View style={styles.glowOrbBottom} />
 
-          <View style={styles.logoRing}>
+          <View
+            style={[
+              styles.logoRing,
+              (isCompact || isLandscape) && { width: 66, height: 66, borderRadius: 20 },
+            ]}
+          >
             <Image source={SAFEUNAJ_LOGO} style={styles.logoImg} resizeMode="cover" />
           </View>
 
@@ -95,7 +103,17 @@ export default function LoginScreen() {
           </View>
         </LinearGradient>
 
-        <View style={styles.body}>
+        <View
+          style={[
+            styles.body,
+            {
+              paddingHorizontal: horizontalPadding,
+              maxWidth: formMaxWidth ?? 520,
+              width: '100%',
+              alignSelf: 'center',
+            },
+          ]}
+        >
           {/* Elevated Login Card */}
           <View style={styles.loginCard}>
             <View style={styles.cardHeaderRow}>

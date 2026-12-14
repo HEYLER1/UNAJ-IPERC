@@ -17,6 +17,7 @@ import { COLORS, SHADOWS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { getMatrixRiskSummary, useIperc } from '../../context/IpercContext';
 import { ROLE_META } from '../../data/users';
+import { useResponsive } from '../../hooks/useResponsive';
 import { IpercMatrix } from '../../types/iperc';
 import { exportMatrixToExcel } from '../../utils/exportExcel';
 
@@ -38,6 +39,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { matrices, profile } = useIperc();
   const { user, permissions, canAccessMatrix } = useAuth();
+  const { isCompact, isTablet, horizontalPadding, contentMaxWidth } = useResponsive();
   const [exportingId, setExportingId] = useState<string | null>(null);
 
   const displayName = user?.nombre ?? profile.nombre;
@@ -115,7 +117,13 @@ export default function HomeScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 108 },
+          {
+            paddingBottom: insets.bottom + 108,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -127,8 +135,8 @@ export default function HomeScreen() {
         )}
 
         {/* KPI Cards */}
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
+        <View style={[styles.kpiRow, isCompact && styles.kpiRowWrap]}>
+          <View style={[styles.kpiCard, isCompact && styles.kpiCardCompact]}>
             <Text style={[styles.kpiValue, { color: COLORS.primary }]}>
               {visibleStats.totalMatrices}
             </Text>
@@ -136,19 +144,19 @@ export default function HomeScreen() {
               {visibleStats.totalMatrices === 1 ? 'Área' : 'Áreas'}
             </Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, isCompact && styles.kpiCardCompact]}>
             <Text style={[styles.kpiValue, { color: COLORS.text }]}>
               {visibleStats.totalRows}
             </Text>
             <Text style={styles.kpiLabel}>Peligros</Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, isCompact && styles.kpiCardCompact]}>
             <Text style={[styles.kpiValue, { color: COLORS.danger }]}>
               {visibleStats.criticalCount}
             </Text>
             <Text style={styles.kpiLabel}>Críticos</Text>
           </View>
-          <View style={styles.kpiCard}>
+          <View style={[styles.kpiCard, isCompact && styles.kpiCardCompact]}>
             <Text style={[styles.kpiValue, { color: COLORS.success }]}>
               {visibleStats.residualReducedCount}
             </Text>
@@ -198,7 +206,8 @@ export default function HomeScreen() {
             <Text style={styles.emptyTitle}>Sin matrices registradas</Text>
           </View>
         ) : (
-          visibleMatrices.map((matrix) => {
+          <View style={isTablet ? styles.tabletGrid : undefined}>
+          {visibleMatrices.map((matrix) => {
             const summary = getMatrixRiskSummary(matrix);
             const highCount = summary.Importante + summary.Intolerable;
             const isExporting = exportingId === matrix.id;
@@ -206,7 +215,7 @@ export default function HomeScreen() {
             return (
               <TouchableOpacity
                 key={matrix.id}
-                style={styles.matrixCard}
+                style={[styles.matrixCard, isTablet && styles.matrixCardTablet]}
                 activeOpacity={0.88}
                 onPress={() => router.push(`/matrix/${matrix.id}`)}
               >
@@ -290,7 +299,8 @@ export default function HomeScreen() {
                 </View>
               </TouchableOpacity>
             );
-          })
+          })}
+          </View>
         )}
       </ScrollView>
     </View>
@@ -336,6 +346,7 @@ const styles = StyleSheet.create({
   },
   readOnlyText: { fontSize: 12, color: '#334155', fontWeight: '700' },
   kpiRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  kpiRowWrap: { flexWrap: 'wrap' },
   kpiCard: {
     flex: 1,
     backgroundColor: COLORS.white,
@@ -345,6 +356,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     ...SHADOWS.card,
+  },
+  kpiCardCompact: {
+    flex: 0,
+    width: '48%',
+  },
+  tabletGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  matrixCardTablet: {
+    width: '48.5%',
   },
   kpiValue: { fontSize: 20, fontWeight: '900' },
   kpiLabel: { fontSize: 11, color: COLORS.textMuted, marginTop: 2, fontWeight: '600' },

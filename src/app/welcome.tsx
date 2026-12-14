@@ -2,17 +2,19 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
+import { useResponsive } from '../hooks/useResponsive';
 
 const SAFEUNAJ_LOGO = require('../../assets/safeunaj-logo.png');
 
 export default function WelcomeScreen() {
   const { markWelcomeSeen } = useIperc();
   const { user } = useAuth();
+  const { isCompact, isLandscape, formMaxWidth } = useResponsive();
 
   const handleStart = async () => {
     await markWelcomeSeen();
@@ -26,14 +28,29 @@ export default function WelcomeScreen() {
       end={{ x: 0.9, y: 1 }}
       style={styles.gradient}
     >
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.safeArea}>
         <View style={styles.circleTop} />
         <View style={styles.circleBottom} />
 
-        <View style={styles.centerContent}>
-          <View style={styles.logoFrame}>
-            <Image source={SAFEUNAJ_LOGO} style={styles.logoImg} resizeMode="cover" />
-          </View>
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContainer,
+            {
+              paddingHorizontal: isCompact ? 18 : 24,
+              maxWidth: formMaxWidth ?? 480,
+            },
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.centerContent, isLandscape && { paddingVertical: 16 }]}>
+            <View
+              style={[
+                styles.logoFrame,
+                (isCompact || isLandscape) && { width: 92, height: 92, borderRadius: 26 },
+              ]}
+            >
+              <Image source={SAFEUNAJ_LOGO} style={styles.logoImg} resizeMode="cover" />
+            </View>
 
           <View style={styles.unajPill}>
             <Text style={styles.unajPillText}>UNIVERSIDAD NACIONAL DE JULIACA</Text>
@@ -87,6 +104,7 @@ export default function WelcomeScreen() {
             SGSST - UNAJ • RUC 20448261272 • Av. Nueva Zelandia Nro. 631
           </Text>
         </View>
+        </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -94,11 +112,14 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   gradient: { flex: 1 },
-  container: {
-    flex: 1,
+  safeArea: { flex: 1 },
+  scrollContainer: {
+    flexGrow: 1,
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
+    width: '100%',
+    alignSelf: 'center',
     paddingBottom: 20,
+    paddingTop: 12,
   },
   circleTop: {
     position: 'absolute',

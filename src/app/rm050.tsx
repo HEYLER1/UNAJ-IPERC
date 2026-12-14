@@ -7,9 +7,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RiskBadge } from '../components/RiskBadge';
 import { RISK_LEVEL_GUIDE, RM050_CRITERIA } from '../constants/rm050';
 import { COLORS, SHADOWS } from '../constants/theme';
+import { useResponsive } from '../hooks/useResponsive';
 
 export default function Rm050Screen() {
   const insets = useSafeAreaInsets();
+  const { horizontalPadding, contentMaxWidth } = useResponsive();
 
   return (
     <View style={styles.root}>
@@ -33,7 +35,13 @@ export default function Rm050Screen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 32 },
+          {
+            paddingBottom: insets.bottom + 32,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >

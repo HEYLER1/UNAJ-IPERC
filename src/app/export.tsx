@@ -15,12 +15,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
+import { useResponsive } from '../hooks/useResponsive';
 import { IpercMatrix } from '../types/iperc';
 import { buildExcelFilename } from '../utils/excelGenerator';
 import { exportMatrixToExcel } from '../utils/exportExcel';
 
 export default function ExportHubScreen() {
   const insets = useSafeAreaInsets();
+  const { horizontalPadding, contentMaxWidth } = useResponsive();
   const { matrices } = useIperc();
   const { canAccessMatrix } = useAuth();
   const [exportingId, setExportingId] = useState<string | null>(null);
@@ -63,7 +65,13 @@ export default function ExportHubScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 30 },
+          {
+            paddingBottom: insets.bottom + 30,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >

@@ -19,6 +19,7 @@ export type AreaCategory =
   | 'Laboratorio'
   | 'Cómputo'
   | 'Comedor'
+  | 'Gimnasio'
   | 'Taller'
   | 'Oficina'
   | 'Almacén'

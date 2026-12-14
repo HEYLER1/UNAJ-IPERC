@@ -3,6 +3,7 @@ import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
+import { useResponsive } from '../hooks/useResponsive';
 
 interface TabRoute {
   key: string;
@@ -45,11 +46,18 @@ export function FloatingTabBar({
   navigation,
 }: FloatingTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { isCompact, isTablet } = useResponsive();
   const bottomOffset = Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 12);
 
   return (
-    <View style={[styles.wrapper, { bottom: bottomOffset }]} pointerEvents="box-none">
-      <View style={styles.pillContainer}>
+    <View
+      style={[
+        styles.wrapper,
+        { bottom: bottomOffset, left: isCompact ? 14 : 24, right: isCompact ? 14 : 24 },
+      ]}
+      pointerEvents="box-none"
+    >
+      <View style={[styles.pillContainer, isTablet && { maxWidth: 440 }]}>
         {state.routes.map((route, index) => {
           const isFocused = state.index === index;
           const iconName = TAB_ICONS[route.name] ?? 'circle';

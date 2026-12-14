@@ -17,12 +17,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useAuth } from '../context/AuthContext';
 import { useIperc } from '../context/IpercContext';
+import { useResponsive } from '../hooks/useResponsive';
 import { AreaCategory } from '../types/iperc';
 
 const AREA_CATEGORIES: AreaCategory[] = [
   'Laboratorio',
   'Cómputo',
   'Comedor',
+  'Gimnasio',
   'Taller',
   'Oficina',
   'Almacén',
@@ -39,6 +41,7 @@ function todayFormatted(): string {
 
 export default function NewAreaScreen() {
   const insets = useSafeAreaInsets();
+  const { horizontalPadding, formMaxWidth } = useResponsive();
   const { profile, createMatrix } = useIperc();
   const { grantMatrixAccess } = useAuth();
 
@@ -108,7 +111,13 @@ export default function NewAreaScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 36 },
+          {
+            paddingBottom: insets.bottom + 36,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: formMaxWidth ?? 640,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >

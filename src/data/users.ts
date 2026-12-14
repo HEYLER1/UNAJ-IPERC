@@ -105,6 +105,17 @@ export const UNAJ_DEMO_USERS: AuthUser[] = [
     assignedMatrixIds: ['mat-comedor-dbu-com01'],
   },
   {
+    id: 'usr-eval-gimnasio',
+    nombre: 'Encargado Gimnasio UNAJ (DBU)',
+    correo: 'gimnasio@unaj.edu.pe',
+    password: 'unaj2026',
+    role: 'evaluador',
+    roleLabel: 'Evaluador — Gimnasio Universitario',
+    cargo: 'Instructor / Coordinador de Deporte y Recreación',
+    dependencia: 'Dirección de Bienestar Universitario (DBU) — Sede La Capilla',
+    assignedMatrixIds: ['mat-gimnasio-dbu-gym01'],
+  },
+  {
     id: 'usr-visor-comite',
     nombre: 'Auditor Comité SST - UNAJ',
     correo: 'auditor@unaj.edu.pe',

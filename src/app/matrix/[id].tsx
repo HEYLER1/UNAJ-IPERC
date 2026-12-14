@@ -18,6 +18,7 @@ import { evaluateRisk } from '../../constants/rm050';
 import { COLORS, SHADOWS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { getMatrixRiskSummary, useIperc, useMatrix } from '../../context/IpercContext';
+import { useResponsive } from '../../hooks/useResponsive';
 import { RiskLevel } from '../../types/iperc';
 import { buildExcelFilename } from '../../utils/excelGenerator';
 import { exportMatrixToExcel } from '../../utils/exportExcel';
@@ -38,6 +39,7 @@ export default function MatrixDetailScreen() {
   const matrix = useMatrix(id);
   const { deleteRow, updateMatrix, deleteMatrix } = useIperc();
   const { permissions } = useAuth();
+  const { isCompact, horizontalPadding, contentMaxWidth } = useResponsive();
 
   const [activeTab, setActiveTab] = useState<DetailTab>('matriz');
   const [search, setSearch] = useState('');
@@ -205,27 +207,33 @@ export default function MatrixDetailScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 96 },
+          {
+            paddingBottom: insets.bottom + 96,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
         {/* KPI Summary Strip */}
-        <View style={styles.kpiStrip}>
-          <View style={styles.kpiItem}>
+        <View style={[styles.kpiStrip, isCompact && { flexWrap: 'wrap' }]}>
+          <View style={[styles.kpiItem, isCompact && { flex: 0, width: '48%' }]}>
             <Text style={[styles.kpiNum, { color: COLORS.text }]}>{matrix.rows.length}</Text>
             <Text style={styles.kpiLbl}>Total</Text>
           </View>
-          <View style={styles.kpiItem}>
+          <View style={[styles.kpiItem, isCompact && { flex: 0, width: '48%' }]}>
             <Text style={[styles.kpiNum, { color: COLORS.danger }]}>
               {summary.Importante + summary.Intolerable}
             </Text>
-            <Text style={styles.kpiLbl}>Importante</Text>
+            <Text style={styles.kpiLbl}>Críticos</Text>
           </View>
-          <View style={styles.kpiItem}>
+          <View style={[styles.kpiItem, isCompact && { flex: 0, width: '48%' }]}>
             <Text style={[styles.kpiNum, { color: '#CA8A04' }]}>{summary.Moderado}</Text>
             <Text style={styles.kpiLbl}>Moderado</Text>
           </View>
-          <View style={styles.kpiItem}>
+          <View style={[styles.kpiItem, isCompact && { flex: 0, width: '48%' }]}>
             <Text style={[styles.kpiNum, { color: COLORS.success }]}>
               {summary.Tolerable + summary.Trivial}
             </Text>

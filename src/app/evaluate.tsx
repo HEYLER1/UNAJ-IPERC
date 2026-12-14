@@ -20,6 +20,7 @@ import { evaluateRisk, RM050_CRITERIA } from '../constants/rm050';
 import { COLORS, SHADOWS } from '../constants/theme';
 import { useIperc } from '../context/IpercContext';
 import { HAZARD_CATALOG } from '../data/seedMatrices';
+import { useResponsive } from '../hooks/useResponsive';
 import { ControlHierarchy, HazardType, RiskScore } from '../types/iperc';
 
 const HAZARD_TYPES: HazardType[] = [
@@ -43,6 +44,7 @@ const CONTROL_ITEMS: { key: keyof ControlHierarchy; label: string }[] = [
 
 export default function EvaluateScreen() {
   const insets = useSafeAreaInsets();
+  const { horizontalPadding, contentMaxWidth } = useResponsive();
   const params = useLocalSearchParams<{
     matrixId?: string;
     rowId?: string;
@@ -206,7 +208,13 @@ export default function EvaluateScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + 40 },
+          {
+            paddingBottom: insets.bottom + 40,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >

@@ -16,11 +16,13 @@ import { COLORS, SHADOWS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useIperc } from '../../context/IpercContext';
 import { ROLE_META } from '../../data/users';
+import { useResponsive } from '../../hooks/useResponsive';
 
 export default function PerfilScreen() {
   const insets = useSafeAreaInsets();
   const { profile, updateProfile, resetDemoData } = useIperc();
   const { user, permissions, logout } = useAuth();
+  const { horizontalPadding, formMaxWidth } = useResponsive();
 
   const roleMeta = user ? ROLE_META[user.role] : ROLE_META.admin;
 
@@ -92,7 +94,13 @@ export default function PerfilScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 110 },
+          {
+            paddingBottom: insets.bottom + 110,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: formMaxWidth ?? 640,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >

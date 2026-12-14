@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, SHADOWS } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useIperc } from '../../context/IpercContext';
+import { useResponsive } from '../../hooks/useResponsive';
 
 interface ModuleItem {
   id: string;
@@ -30,6 +31,7 @@ export default function ModulosScreen() {
   const insets = useSafeAreaInsets();
   const { matrices } = useIperc();
   const { permissions, canAccessMatrix } = useAuth();
+  const { isTablet, horizontalPadding, contentMaxWidth } = useResponsive();
   const [query, setQuery] = useState('');
 
   const visibleMatrices = useMemo(
@@ -143,7 +145,13 @@ export default function ModulosScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.scrollContent,
-          { paddingBottom: insets.bottom + 108 },
+          {
+            paddingBottom: insets.bottom + 108,
+            paddingHorizontal: horizontalPadding,
+            maxWidth: contentMaxWidth,
+            width: '100%',
+            alignSelf: 'center',
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -167,7 +175,7 @@ export default function ModulosScreen() {
           {filtered.map((item) => (
             <TouchableOpacity
               key={item.id}
-              style={styles.moduleCard}
+              style={[styles.moduleCard, isTablet && { width: '31.5%' }]}
               activeOpacity={0.85}
               onPress={item.onPress}
             >
