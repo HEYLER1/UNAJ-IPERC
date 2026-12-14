@@ -84,6 +84,7 @@ async function main() {
       }
       assert.match(dashboard, /Reducción verificada/);
       assert.match(dashboard, /Matrices IPERC/);
+      assert.doesNotMatch(dashboard, /Los indicadores incluyen ejemplos/);
       const dashboardWidth = await evaluate('document.documentElement.scrollWidth');
       assert.ok(dashboardWidth <= width + 1, `Desborde del panel a ${width}px: ${dashboardWidth}px`);
       const dashboardShot = (await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })).data;
@@ -121,6 +122,37 @@ async function main() {
       assert.match(evaluation, /RESIDUAL: Pendiente de evaluación/);
       assert.doesNotMatch(evaluation, /Trivial/);
       console.log(`${width}x${height}: nueva evaluación sin puntajes predeterminados visibles`);
+
+      await send('Page.navigate', { url: 'http://localhost:8081/matrix/mat-computo-sl01la03' });
+      let matrixText = '';
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await pause(250);
+        matrixText = await evaluate('document.body.innerText');
+        if (matrixText.includes('LABORATORIO DE CÓMPUTO') && matrixText.includes('Excel')) break;
+      }
+      assert.match(matrixText, /LABORATORIO DE CÓMPUTO/);
+      const excelTab = await evaluate(`(() => {
+        const label = Array.from(document.querySelectorAll('*'))
+          .find((node) => node.textContent?.trim() === 'Excel' && node.children.length === 0);
+        if (!label) return null;
+        const rect = label.getBoundingClientRect();
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+      })()`);
+      assert.ok(excelTab, 'No se encontró la pestaña Excel');
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: excelTab.x, y: excelTab.y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: excelTab.x, y: excelTab.y, button: 'left', clickCount: 1 });
+      let excelText = '';
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await pause(250);
+        excelText = await evaluate('document.body.innerText');
+        if (excelText.includes('Generar y Compartir Excel (.xlsx)')) break;
+      }
+      assert.match(excelText, /MATRIZ IPERC - LABORATORIO DE CÓMPUTO/);
+      assert.match(excelText, /Generar y Compartir Excel/);
+      assert.doesNotMatch(excelText, /Estructura incluida en el archivo/);
+      const excelShot = (await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })).data;
+      fs.writeFileSync(path.join(os.tmpdir(), `iperc-excel-${width}.png`), Buffer.from(excelShot, 'base64'));
+      console.log(`${width}x${height}: pestaña Excel sin listado técnico`);
     }
     ws.close();
   } finally {

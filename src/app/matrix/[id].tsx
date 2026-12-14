@@ -20,7 +20,6 @@ import { useAuth } from '../../context/AuthContext';
 import { getMatrixRiskSummary, useIperc, useMatrix } from '../../context/IpercContext';
 import { useResponsive } from '../../hooks/useResponsive';
 import { RiskLevel } from '../../types/iperc';
-import { buildExcelFilename } from '../../utils/excelGenerator';
 import { exportMatrixToExcel } from '../../utils/exportExcel';
 
 type DetailTab = 'matriz' | 'resumen' | 'excel';
@@ -341,7 +340,7 @@ export default function MatrixDetailScreen() {
                     </View>
                     <View style={styles.infoBlock}>
                       <Text style={styles.infoLabel}>Consecuencia:</Text>
-                      <Text style={styles.infoText}>{row.consecuencia || 'Pendiente de separar'}</Text>
+                      <Text style={styles.infoText}>{row.consecuencia || 'Consecuencia pendiente de registrar'}</Text>
                     </View>
 
                     {/* Actual -> Residual Comparison */}
@@ -476,16 +475,6 @@ export default function MatrixDetailScreen() {
               </View>
             </View>
 
-            <Text style={styles.excelSpecTitle}>Estructura incluida en el archivo .xlsx:</Text>
-            <View style={styles.specList}>
-              <SpecItem text="Encabezado oficial UNAJ + Datos del Empleador Principal" />
-              <SpecItem text="28 columnas IPERC y hoja adicional de seguimiento y validación" />
-              <SpecItem text="Encabezados verticales rotados (90°) y celdas combinadas por Proceso y Actividad" />
-              <SpecItem text="Fórmulas Excel activas: IP = SUM(A:D) e IR = IP * IS" />
-              <SpecItem text="Colores oficiales por Nivel de Riesgo (Verde, Amarillo, Rojo)" />
-              <SpecItem text={`Archivo: ${buildExcelFilename(matrix)} (${matrix.rows.length} filas)`} />
-            </View>
-
             <TouchableOpacity
               style={styles.excelPrimaryBtn}
               onPress={handleExport}
@@ -527,17 +516,6 @@ function InfoRow({ label, value }: { label: string; value: string }) {
     <View style={styles.infoRow}>
       <Text style={styles.infoRowLabel}>{label}</Text>
       <Text style={styles.infoRowValue}>{value}</Text>
-    </View>
-  );
-}
-
-function SpecItem({ text }: { text: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-      <MaterialIcons name="check-circle" size={16} color={COLORS.success} style={{ marginTop: 2 }} />
-      <Text style={{ flex: 1, fontSize: 13, color: COLORS.textSecondary, lineHeight: 18 }}>
-        {text}
-      </Text>
     </View>
   );
 }
@@ -889,16 +867,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     textAlign: 'center',
-  },
-  excelSpecTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.text,
-    marginBottom: 10,
-  },
-  specList: {
-    gap: 8,
-    marginBottom: 18,
   },
   excelPrimaryBtn: {
     flexDirection: 'row',

@@ -216,7 +216,7 @@ export default function PerfilScreen() {
         {permissions.canDeleteArea && (
           <TouchableOpacity style={styles.dangerBtn} onPress={handleReset}>
             <MaterialIcons name="restart-alt" size={18} color={COLORS.danger} />
-            <Text style={styles.dangerBtnText}>Restaurar matrices de ejemplo UNAJ</Text>
+            <Text style={styles.dangerBtnText}>Restaurar matrices de ejemplo</Text>
           </TouchableOpacity>
         )}
       </ScrollView>

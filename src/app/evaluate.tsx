@@ -411,7 +411,7 @@ export default function EvaluateScreen() {
               }}
             />
           ))}
-          <Text style={styles.label}>{!existingRow && selectedCriteria.size !== RM050_CRITERIA.length ? 'Pendiente de evaluación: selecciona A, B, C, D e IS.' : targetMatrix?.origenDatos && targetMatrix.origenDatos !== 'Registro del evaluador' ? 'Riesgo actual referencial: A–D ilustrativos y S orientativa; pendiente de validación.' : 'Riesgo actual evaluado por el responsable.'}</Text>
+          <Text style={styles.label}>{!existingRow && selectedCriteria.size !== RM050_CRITERIA.length ? 'Pendiente de evaluación: selecciona A, B, C, D e IS.' : targetMatrix?.origenDatos && targetMatrix.origenDatos !== 'Registro del evaluador' ? 'Riesgo actual referencial: A–D ilustrativos y S orientativa; pendiente de validación.' : 'Riesgo actual registrado.'}</Text>
           <Text style={styles.label}>Sustento de A, B, C, D y severidad *</Text>
           <TextInput style={[styles.input, styles.multilineLarge]} multiline placeholder="Indica personas expuestas, procedimiento, capacitación, frecuencia y daño posible. Si falta evidencia, verifica antes de guardar." placeholderTextColor={COLORS.textMuted} value={justificacionActual} onChangeText={setJustificacionActual} />
         </View>

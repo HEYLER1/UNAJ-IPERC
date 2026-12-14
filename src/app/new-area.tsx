@@ -185,7 +185,7 @@ export default function NewAreaScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Metadatos del Encabezado Excel</Text>
+          <Text style={styles.sectionTitle}>Datos del formato Excel</Text>
 
           <View style={styles.twoCol}>
             <View style={{ flex: 1 }}>

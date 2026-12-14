@@ -26,7 +26,7 @@ export default function Rm050Screen() {
             <MaterialIcons name="arrow-back" size={22} color={COLORS.white} />
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
-            <Text style={styles.eyebrow}>Metodología Oficial SGSST - UNAJ</Text>
+            <Text style={styles.eyebrow}>Criterios de evaluación</Text>
             <Text style={styles.title}>Criterios RM 050-2013-TR</Text>
           </View>
         </View>

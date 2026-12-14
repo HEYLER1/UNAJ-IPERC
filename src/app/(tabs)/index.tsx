@@ -164,12 +164,6 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {visibleMatrices.some((matrix) => matrix.origenDatos && matrix.origenDatos !== 'Registro del evaluador') && (
-          <Text style={{ color: COLORS.textMuted, fontSize: 12, marginTop: 8 }}>
-            Los indicadores incluyen ejemplos pendientes de validación. Una reducción cuenta solo cuando se verificó.
-          </Text>
-        )}
-
         {/* Quick Actions */}
         {(permissions.canCreateArea || permissions.canEditRows) && (
           <View style={styles.quickActions}>
