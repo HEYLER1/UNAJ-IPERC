@@ -1,0 +1,103 @@
+export type HazardType =
+  | 'Locativo'
+  | 'Químico'
+  | 'Ergonómico'
+  | 'Eléctrico'
+  | 'Mecánico'
+  | 'Físico'
+  | 'Biológico'
+  | 'Psicosocial';
+
+export type RiskLevel =
+  | 'Trivial'
+  | 'Tolerable'
+  | 'Moderado'
+  | 'Importante'
+  | 'Intolerable';
+
+export type AreaCategory =
+  | 'Laboratorio'
+  | 'Cómputo'
+  | 'Taller'
+  | 'Oficina'
+  | 'Almacén'
+  | 'Otro';
+
+export type MatrixStatus = 'Borrador' | 'En revisión' | 'Aprobada';
+
+export type ScoreValue = 1 | 2 | 3;
+
+export interface RiskScore {
+  personasExpuestas: ScoreValue; // A
+  procedimientos: ScoreValue;    // B
+  capacitacion: ScoreValue;      // C
+  exposicion: ScoreValue;        // D
+  severidad: ScoreValue;         // IS
+}
+
+export interface ControlHierarchy {
+  eliminacion: boolean;
+  sustitucion: boolean;
+  ingenieria: boolean;
+  administrativos: boolean;
+  epp: boolean;
+}
+
+export interface IpercRow {
+  id: string;
+  proceso: string;
+  actividad: string;
+  peligro: string;
+  tipoPeligro: HazardType;
+  riesgo: string;
+  evaluacionActual: RiskScore;
+  controles: ControlHierarchy;
+  medidaControlPropuesta: string;
+  evaluacionResidual: RiskScore;
+  responsable: string;
+}
+
+export interface EmployerInfo {
+  razonSocial: string;
+  ruc: string;
+  domicilio: string;
+  actividadEconomica: string;
+}
+
+export interface IpercMatrix {
+  id: string;
+  codigoFormato: string;
+  codigoProtocolo: string;
+  version: string;
+  fecha: string;
+  numeroRegistro: string;
+  departamento: string;
+  areaNombre: string;
+  areaCodigo: string;
+  areaTipo: AreaCategory;
+  estado: MatrixStatus;
+  empleador: EmployerInfo;
+  responsableGeneral: string;
+  rows: IpercRow[];
+  updatedAt: string;
+}
+
+export interface EvaluatorProfile {
+  nombre: string;
+  cargo: string;
+  dependencia: string;
+  correo: string;
+  codigoFormatoDefault: string;
+  empleadorDefault: EmployerInfo;
+}
+
+export interface HazardCatalogItem {
+  id: string;
+  tipoPeligro: HazardType;
+  peligro: string;
+  riesgo: string;
+  medidaSugerida: string;
+  controlesSugeridos: ControlHierarchy;
+  defaultActual: RiskScore;
+  defaultResidual: RiskScore;
+}
